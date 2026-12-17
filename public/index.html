@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holdmind</title>
+<meta name="claude:search" content="Holdmind is an AI chat app where holding a Solana token replaces a subscription. Holders connect a wallet, earn hourly AI credits and use ChatGPT, Claude, Gemini, Grok, Perplexity, DeepSeek and image models in one place. It has a dark interface with a glowing aura, a serif headline, a glass message box and a model picker grouped by task.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#08080b;--s1:#0d0d12;--s2:#14141b;--s3:#1c1c25;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--ink:#f3f3f6;--mute:#8e8e9c;--dim:#5c5c6a;--acc:#a3b8ff;--mint:#6af2c8;--lil:#cbb8ff;--warn:#ffb47a;--serif:"Instrument Serif",Georgia,serif;--mono:"Geist Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 Geist,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:100;opacity:.045;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+[hidden]{display:none!important}
+.tile{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;font:600 13px Geist,sans-serif;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{display:grid;grid-template-columns:268px minmax(0,1fr);height:100%;transition:grid-template-columns .25s}
+.app.collapsed{grid-template-columns:0 minmax(0,1fr)}
+aside{background:var(--s1);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.sin{display:flex;flex-direction:column;height:100%;width:268px;padding:14px 10px 12px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.brand b{font:400 26px/1 var(--serif);letter-spacing:-.01em}
+.brand .ib{margin-left:auto}
+.ib{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--mute)}
+.ib:hover{background:var(--s3);color:var(--ink)}
+.newc{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--s2);font-weight:500;width:100%}
+.newc:hover{border-color:var(--line2)}
+.newc kbd{margin-left:auto;font:12px var(--mono);color:var(--dim)}
+.chats{flex:1;overflow:auto;margin:14px -4px 10px;padding:0 4px}
+.chats h6{font:500 13px Geist,sans-serif;color:var(--dim);margin:14px 10px 6px}
+.ci{display:flex;align-items:center;gap:6px;border-radius:10px;padding-right:4px}
+.ci button.o{flex:1;text-align:left;padding:9px 10px;font-size:14px;color:#c7c7d1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci:hover,.ci.on{background:var(--s3)}
+.ci.on button.o{color:var(--ink)}
+.ci .del{opacity:0;width:28px;height:28px;border-radius:8px;color:var(--mute);display:grid;place-items:center}
+.ci:hover .del,.ci .del:focus-visible{opacity:1}
+.empty{color:var(--dim);font-size:14px;padding:6px 10px}
+.perk{border:1px solid var(--line);border-radius:16px;padding:14px;background:linear-gradient(160deg,rgba(163,184,255,.08),rgba(106,242,200,.03) 60%,transparent);text-align:left;width:100%}
+.perk:hover{border-color:var(--line2)}
+.perk .r{display:flex;align-items:center;gap:12px}
+.perk small{display:block;color:var(--mute);font-size:13px}
+.perk strong{font:500 20px var(--mono);letter-spacing:-.02em}
+.links{display:flex;gap:14px;padding:12px 8px 0;font-size:13px}
+.links button{color:var(--mute)}
+.links button:hover{color:var(--ink)}
+</style>
+<div class="app" id="app">
+<aside id="side"><div class="sin">
+  <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cbb8ff"/><stop offset=".5" stop-color="#a3b8ff"/><stop offset="1" stop-color="#6af2c8"/></linearGradient></defs><path d="M16 2c6 8 10 12.6 10 17.4a10 10 0 0 1-20 0C6 14.6 10 10 16 2z" fill="url(#lg)"/><path d="M12 19.5a4 4 0 0 0 4 4" stroke="#08080b" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+    <b>Holdmind</b>
+    <button class="ib" id="collapse" aria-label="Hide sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+  </div>
+  <button class="newc" id="newChat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>New chat<kbd>Ctrl K</kbd></button>
+  <div class="chats" id="chats"></div>
+  <button class="perk" id="perk"></button>
+  <div class="links"><button id="howBtn">How it works</button><button id="boardBtn">Top holders</button></div>
+</div></aside>
+
+<style>
+main{display:flex;flex-direction:column;height:100%;position:relative;overflow:hidden}
+.top{display:flex;align-items:center;gap:8px;padding:12px 16px;position:absolute;top:0;left:0;right:0;z-index:5;pointer-events:none}
+.top>*{pointer-events:auto}
+.top .ib.show{display:none}
+.app.collapsed .top .ib.show{display:grid}
+.sp{flex:1}
+.cred{display:flex;align-items:center;gap:9px;height:40px;padding:0 14px 0 10px;border-radius:99px;border:1px solid var(--line);background:rgba(20,20,27,.7);backdrop-filter:blur(12px)}
+.cred:hover{border-color:var(--line2)}
+.cred b{font:500 14px var(--mono)}
+.cred i{font:normal 13px var(--mono);color:var(--mint)}
+.drop{animation:drip 2.6s ease-in-out infinite}
+@keyframes drip{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
+.wbtn{height:40px;padding:0 16px;border-radius:99px;background:var(--ink);color:#0b0b0f;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+.wbtn:not(.on){gap:0}
+.wbtn.on{background:var(--s2);color:var(--ink);border:1px solid var(--line);font:500 13px var(--mono);padding:0 12px 0 6px}
+.av{width:28px;height:28px;border-radius:50%;flex:none}
+.scroller{flex:1;overflow:auto;position:relative;padding-top:64px}
+.aura{position:absolute;left:50%;top:-180px;width:min(1100px,140vw);aspect-ratio:1;transform:translateX(-50%);pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 30%,transparent 100%);mask-image:radial-gradient(closest-side,#000 30%,transparent 100%)}
+.aura div{position:absolute;inset:0;animation:spin 60s linear infinite;background:radial-gradient(38% 30% at 35% 40%,rgba(116,140,255,.34),transparent 70%),radial-gradient(32% 28% at 66% 46%,rgba(106,242,200,.20),transparent 70%),radial-gradient(30% 34% at 52% 66%,rgba(203,184,255,.22),transparent 70%)}
+.aura div+div{animation-duration:90s;animation-direction:reverse;opacity:.7}
+@keyframes spin{to{transform:rotate(360deg)}}
+.thread .aura{display:none}
+</style>
+<main>
+  <header class="top">
+    <button class="ib show" id="expand" aria-label="Show sidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    <div class="sp"></div>
+    <button class="cred" id="credPill" aria-label="Your AI credits">
+      <svg class="drop" width="16" height="18" viewBox="0 0 32 32"><path d="M16 2c6 8 10 12.6 10 17.4a10 10 0 0 1-20 0C6 14.6 10 10 16 2z" fill="url(#lg)"/></svg>
+      <b id="credNum">0</b><i id="credRate"></i>
+    </button>
+    <button class="wbtn" id="walletBtn">Connect wallet</button>
+  </header>
+
+<style>
+.home{position:relative;min-height:calc(100% + 0px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px 48px;text-align:center}
+.home>*{position:relative}
+.home>.aura{position:absolute}
+.orb{width:84px;height:84px;border-radius:50%;margin-bottom:28px;background:conic-gradient(from 0deg,#a3b8ff,#6af2c8,#cbb8ff,#7d8cff,#a3b8ff);animation:spin 14s linear infinite;box-shadow:0 0 60px 6px rgba(140,160,255,.28),0 0 140px 30px rgba(106,242,200,.08)}
+.orb::after{content:"";position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#2a2d45 0,#0b0b12 62%)}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:6px 14px 6px 10px;margin-bottom:22px;background:rgba(13,13,18,.6)}
+.status i{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(106,242,200,.14)}
+.home h1{font:400 clamp(42px,6.4vw,76px)/1.02 var(--serif);letter-spacing:-.02em;margin:0 0 14px;max-width:14ch}
+.home h1 em{font-style:italic}
+.home .lead{color:var(--mute);font-size:17px;max-width:52ch;margin:0 0 34px}
+.slot{width:100%;max-width:740px}
+.tasks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+.tasks button{display:flex;align-items:center;gap:8px;height:40px;padding:0 15px;border-radius:99px;border:1px solid var(--line);background:rgba(13,13,18,.55);font-size:14px;color:#cfcfd8}
+.tasks button:hover{border-color:var(--line2);color:var(--ink)}
+.tasks svg{opacity:.75}
+.lineup{margin-top:56px;width:100%;max-width:860px}
+.lineup p{font-size:13px;color:var(--dim);margin:0 0 14px}
+.lineup div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.lineup span{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:99px;background:var(--s1);border:1px solid var(--line);font-size:13px;color:#cfcfd8}
+.lineup .tile{width:24px;height:24px;border-radius:99px;font-size:11px}
+</style>
+  <div class="scroller" id="scroller">
+    <section class="home" id="home">
+      <div class="aura" aria-hidden="true"><div></div><div></div></div>
+      <div class="orb" aria-hidden="true"></div>
+      <div class="status"><i></i><span id="statusTxt">Live on Solana · $MIND</span></div>
+      <h1 id="greet">Every top AI. <em>Paid for by holding.</em></h1>
+      <p class="lead" id="lead">No subscription. Connect a wallet that holds $MIND and credits drip in every hour from trading fees. Spend them on any model below.</p>
+      <div class="slot" id="homeSlot"></div>
+      <div class="tasks" id="tasks"></div>
+      <div class="lineup"><p id="lineupTxt">All in one place</p><div id="lineup"></div></div>
+    </section>
+    <div class="thread" id="thread" hidden></div>
+  </div>
+
+<style>
+.thread{max-width:780px;margin:0 auto;padding:12px 20px 40px}
+.m{margin:26px 0}
+.m.u{display:flex;justify-content:flex-end}
+.m.u .bub{background:var(--s3);border:1px solid var(--line);border-radius:20px 20px 6px 20px;padding:11px 16px;max-width:82%;white-space:pre-wrap}
+.who{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:14px;font-weight:500}
+.who .tile{width:24px;height:24px;border-radius:7px;font-size:11px}
+.md{font-size:16px;line-height:1.7;color:#e6e6ec}
+.md p{margin:0 0 14px}
+.md h3,.md h4,.md h5{font:500 18px/1.3 Geist,sans-serif;margin:22px 0 8px;color:var(--ink)}
+.md ul,.md ol{margin:0 0 14px;padding-left:22px}
+.md li{margin:4px 0}
+.md a{color:var(--acc)}
+.md code{font:14px var(--mono);background:var(--s3);padding:2px 6px;border-radius:6px}
+.code{margin:0 0 16px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0c0c11}
+.ch{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 14px;font:13px var(--mono);color:var(--mute);border-bottom:1px solid var(--line)}
+.ch button{font-size:13px;color:var(--mute);padding:6px 10px;border-radius:8px}
+.ch button:hover{background:var(--s3);color:var(--ink)}
+.code pre{margin:0;padding:14px;overflow-x:auto}
+.code pre code{background:none;padding:0;font-size:13.5px;line-height:1.6}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:14px}
+.imgs img{width:100%;border-radius:14px;border:1px solid var(--line);display:block}
+.foot{display:flex;align-items:center;gap:6px;font:13px var(--mono);color:var(--dim);margin-top:4px}
+.foot button{color:var(--dim);padding:6px 8px;border-radius:8px;font:13px Geist,sans-serif}
+.foot button:hover{background:var(--s3);color:var(--ink)}
+.err{color:var(--warn)}
+.think{display:flex;gap:5px;padding:8px 0}
+.think i{width:7px;height:7px;border-radius:50%;background:var(--acc);animation:pulse 1.2s ease-in-out infinite}
+.think i:nth-child(2){animation-delay:.15s}.think i:nth-child(3){animation-delay:.3s}
+@keyframes pulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:none}}
+.dock{padding:0 20px 14px;position:relative}
+.dock .slot{margin:0 auto}
+.dock .note{text-align:center;font-size:12.5px;color:var(--dim);margin-top:10px}
+.dock.idle{display:none}
+</style>
+
+<style>
+.box{position:relative;text-align:left;border-radius:26px;padding:1px;background:linear-gradient(140deg,rgba(203,184,255,.35),rgba(255,255,255,.08) 35%,rgba(255,255,255,.06) 65%,rgba(106,242,200,.3))}
+.boxin{border-radius:25px;background:rgba(17,17,24,.88);backdrop-filter:blur(20px);padding:14px 12px 10px 20px}
+.box textarea{width:100%;background:none;border:0;resize:none;outline:none;font-size:16px;line-height:1.5;min-height:26px;max-height:240px;padding:4px 8px 10px 0;display:block}
+.box textarea::placeholder{color:var(--dim)}
+.brow{display:flex;align-items:center;gap:8px;margin-left:-8px}
+.pick{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px 0 6px;border-radius:12px;font-size:14px;font-weight:500}
+.pick:hover{background:var(--s3)}
+.pick .tile{width:26px;height:26px;border-radius:8px;font-size:12px}
+.pick svg{color:var(--mute)}
+.est{font:12.5px var(--mono);color:var(--dim)}
+.send{margin-left:auto;width:40px;height:40px;border-radius:50%;background:var(--ink);color:#0b0b0f;display:grid;place-items:center;transition:transform .15s}
+.send:hover:not(:disabled){transform:scale(1.06)}
+.send:disabled{background:var(--s3);color:var(--dim);cursor:default}
+</style>
+  <div class="dock idle" id="dock"><div class="slot" id="dockSlot"></div><div class="note">Credits come from $MIND trading fees, never from your wallet. Models can make mistakes.</div></div>
+  <div class="box" id="composer"><div class="boxin">
+    <textarea id="prompt" rows="1" placeholder="Ask anything…" aria-label="Message"></textarea>
+    <div class="brow">
+      <button class="pick" id="pickBtn" aria-haspopup="dialog"><span class="tile" id="pickTile"></span><span id="pickName">Claude Sonnet</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
+      <span class="est" id="est"></span>
+      <button class="send" id="send" aria-label="Send" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    </div>
+  </div></div>
+</main>
+</div>
+
+<style>
+.pop{position:fixed;z-index:40;background:rgba(17,17,23,.96);backdrop-filter:blur(24px);border:1px solid var(--line2);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.pop[hidden]{display:none}
+#picker{width:min(640px,calc(100vw - 24px));display:grid;grid-template-columns:150px minmax(0,1fr);max-height:min(560px,75vh);overflow:hidden}
+.ptabs{border-right:1px solid var(--line);padding:10px;display:flex;flex-direction:column;gap:2px}
+.ptabs button{text-align:left;padding:9px 12px;border-radius:10px;font-size:14px;color:var(--mute)}
+.ptabs button:hover{color:var(--ink)}
+.ptabs button.on{background:var(--s3);color:var(--ink)}
+.plist{overflow:auto;padding:10px}
+.psearch{width:100%;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--s1);padding:0 14px;font-size:16px;margin-bottom:8px;outline:none}
+.psearch:focus{border-color:var(--line2)}
+.mi{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px;border-radius:12px}
+.mi:hover,.mi.on{background:var(--s3)}
+.mi .tile{width:34px;height:34px;border-radius:10px;font-size:14px}
+.mi b{display:block;font-weight:500;font-size:14.5px}
+.mi small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+.mi .lv{margin-left:auto;font:13px var(--mono);letter-spacing:1px;flex:none}
+.mi .lv em{font-style:normal;color:var(--dim)}
+.tag{font:500 11.5px Geist,sans-serif;color:var(--mint);border:1px solid rgba(106,242,200,.3);border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+#drip{width:340px;padding:20px}
+.dh{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.dh small{color:var(--mute);font-size:13px;display:block}
+.dh strong{font:500 32px/1.1 var(--mono);letter-spacing:-.03em}
+.dh i{display:block;font:normal 13px var(--mono);color:var(--mint)}
+.ring{flex:none}
+.drow{display:flex;justify-content:space-between;font-size:14px;padding:9px 0;border-top:1px solid var(--line)}
+.drow span:first-child{color:var(--mute)}
+.drow span:last-child{font-family:var(--mono)}
+.dbtns{display:flex;gap:8px;margin-top:14px}
+.dbtns button{flex:1;height:40px;border-radius:12px;border:1px solid var(--line);font-size:14px}
+.dbtns button:hover{background:var(--s3)}
+@media(max-width:860px){
+  .app,.app.collapsed{grid-template-columns:minmax(0,1fr)}
+  aside{position:fixed;inset:0 auto 0 0;z-index:30;width:280px;transform:translateX(-105%);transition:transform .22s}
+  .app.open aside{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
+  .top .ib.show{display:grid}
+  #collapse{display:none}
+  .lineup{margin-top:40px}
+  #picker{grid-template-columns:minmax(0,1fr);left:12px!important;right:12px;top:auto!important;bottom:12px;width:auto}
+  .ptabs{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .ptabs button{flex:none}
+  #drip{left:12px!important;right:12px;width:auto}
+  .cred i{display:none}
+}
+@media(max-width:480px){.wbtn:not(.on){padding:0 12px}.wbtn .lng{display:none}}
+</style>
+<div class="pop" id="picker" role="dialog" aria-label="Choose a model" hidden>
+  <div class="ptabs" id="ptabs"></div>
+  <div class="plist"><input class="psearch" id="psearch" placeholder="Search models" aria-label="Search models"><div id="plist"></div></div>
+</div>
+<div class="pop" id="drip" role="dialog" aria-label="Your credits" hidden></div>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(4,4,6,.72);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;z-index:50}
+.modal[hidden]{display:none}
+.sheet{position:relative;background:var(--s1);border:1px solid var(--line2);border-radius:24px;width:min(520px,100%);max-height:90vh;overflow:auto;padding:28px;box-shadow:0 40px 120px rgba(0,0,0,.7)}
+.sheet.wide{width:min(720px,100%)}
+.sheet h2{font:400 36px/1.05 var(--serif);margin:0 0 8px;letter-spacing:-.01em}
+.sheet>p{color:var(--mute);margin:0 0 22px}
+.x{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:12px;color:var(--mute);display:grid;place-items:center}
+.x:hover{background:var(--s3);color:var(--ink)}
+.wl button,.wl a{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:0 16px;border:1px solid var(--line);border-radius:16px;margin-bottom:10px;text-align:left;color:var(--ink);text-decoration:none;font-weight:500;background:var(--s2)}
+.wl button:hover,.wl a:hover{border-color:var(--line2)}
+.wl i{width:34px;height:34px;border-radius:10px;flex:none}
+.wl small{margin-left:auto;color:var(--mute);font-size:13px;font-weight:400}
+.steps{list-style:none;padding:0;margin:0}
+.steps li{display:flex;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line);color:var(--dim)}
+.steps li.ok,.steps li.run{color:var(--ink)}
+.steps li span{width:24px;height:24px;border-radius:50%;border:2px solid var(--line2);flex:none;display:grid;place-items:center;font-size:12px}
+.steps li.ok span{border-color:var(--mint);background:var(--mint);color:#08080b}
+.steps li.run span{border-color:var(--acc);border-top-color:transparent;animation:spin .8s linear infinite}
+.wnote{font-size:14px;color:var(--warn);margin-top:14px}
+.safe{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--mute);margin-top:18px}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 26px}
+.flow div{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--s2)}
+.flow b{display:block;font-weight:500;margin:12px 0 4px}
+.flow span{font-size:13.5px;color:var(--mute);line-height:1.45;display:block}
+.flow em{font:normal 13px var(--mono);color:var(--acc)}
+.tiers{display:grid;gap:10px;margin:0 0 18px}
+.tiers div{display:grid;grid-template-columns:80px minmax(0,1fr) 120px;gap:14px;align-items:center;font-size:14px}
+.tiers em{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--acc),var(--mint))}
+.tiers b{font:500 13px var(--mono);color:var(--mute);text-align:right}
+.rules{font-size:14px;color:var(--mute);margin:0;padding-left:18px}
+.rules li{margin:6px 0}
+.lb{width:100%;border-collapse:collapse;font-size:14px}
+.lb td,.lb th{padding:12px 6px;border-bottom:1px solid var(--line);text-align:left}
+.lb th{color:var(--dim);font-weight:400}
+.lb td:nth-child(2){font-family:var(--mono)}
+.lb td:last-child,.lb th:last-child{text-align:right;color:var(--mint);font-family:var(--mono)}
+.lb tr.me td{color:var(--acc)}
+.sample{font-size:13px;color:var(--dim);margin-top:12px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--s3);border:1px solid var(--line2);border-radius:12px;padding:10px 16px;font-size:14px;z-index:60;transition:.2s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:600px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.tiers div{grid-template-columns:64px minmax(0,1fr) 96px}.sheet{padding:22px}}
+</style>
+<div class="modal" id="mConnect" hidden><div class="sheet">
+  <button class="x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>Connect your wallet</h2><p>We read your $MIND balance and you sign one message to prove the wallet is yours.</p>
+  <div class="wl" id="wl"></div>
+  <ol class="steps" id="steps" hidden></ol>
+  <div class="wnote" id="wnote" hidden></div>
+  <div class="safe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none;margin-top:2px"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>No transaction, no fee, no approvals. Holdmind never asks for your seed phrase.</div>
+</div></div>
+<div class="modal" id="mHow" hidden><div class="sheet wide">
+  <button class="x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>How the drip works</h2><p>Trading fees from $MIND buy AI usage. Every hour it is shared out between holders.</p>
+  <div class="flow">
+    <div><em>1</em><b>Trades</b><span>Every buy and sell pays a small creator fee.</span></div>
+    <div><em>2</em><b>Treasury</b><span>Fees go to a public wallet that tops up AI credit.</span></div>
+    <div><em>3</em><b>Snapshot</b><span>Each hour we check who held through the whole hour.</span></div>
+    <div><em>4</em><b>Drip</b><span>The hour's pool is split by balance and tier.</span></div>
+  </div>
+  <div class="tiers" id="tiers"></div>
+  <ul class="rules">
+    <li>Every hour <b id="poolTxt">1,000</b> credits are shared out. 1 credit = $0.001 of AI usage.</li>
+    <li>You earn on the smaller of your balance at the start and end of the hour, so buying just before a snapshot earns nothing.</li>
+    <li>Each reply costs exactly what the model charges. Cheaper models stretch your credits further.</li>
+    <li>The liquidity pool, dev wallet and treasury never earn. Credits can't be withdrawn or sold.</li>
+  </ul>
+</div></div>
+<div class="modal" id="mBoard" hidden><div class="sheet">
+  <button class="x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>Top holders</h2><p>Credits each wallet earns per day at the current rate.</p>
+  <table class="lb"><thead><tr><th>#</th><th>Wallet</th><th>$MIND</th><th>Per day</th></tr></thead><tbody id="lbBody"></tbody></table>
+  <p class="sample" id="lbNote">Sample wallets until launch.</p>
+</div></div>
+<div id="toast" role="status"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
