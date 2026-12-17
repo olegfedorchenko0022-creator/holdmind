@@ -46,8 +46,7 @@ const CHIPS=[
   ["image","Create image","image","Describe the image you want…","M4 5h16v14H4zM4 15l4-4 5 5M14 13l2-2 4 4"],
   ["fast","Quick answer","gemini-flash","Ask a quick question…","M13 3L5 14h6l-1 7 8-11h-6z"],
 ];
-let TIERS=[{n:"Gold",min:10e6,boost:1.5},{n:"Silver",min:3e6,boost:1.25},{n:"Bronze",min:5e5,boost:1}];
-let POOL=1000,minimum=500000,unitUsd=0.001;
+let POOL=3000,poolUsd=300,dripPct=0.01,minimum=500000,unitUsd=0.001;
 const DEMO_ELIGIBLE=620e6;
 const SAMPLE_BOARD=[["7xKp…9fQa",41.2e6],["Gm3t…Lw2e",28.9e6],["9QbV…r7Cd",19.4e6],["F2aa…x1Mz",12.7e6],["Dw8n…kP4s",8.1e6],["4hTe…Ue6j",5.6e6],["Bq1Z…oY0v",3.3e6],["Rk5c…3nHf",1.2e6]];
 
@@ -56,8 +55,10 @@ const fmt=(n,d=0)=>Number(n).toLocaleString("en-US",{maximumFractionDigits:d,min
 const short=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?1:2).replace(/\.?0+$/,"")+"M":n>=1e3?Math.round(n/1e3)+"K":fmt(n);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const tierOf=b=>TIERS.find(t=>b>=t.min)||null;
-const demoRate=b=>{const t=tierOf(b);return t?POOL*b/DEMO_ELIGIBLE*t.boost:0};
+const isHolder=b=>b>=minimum;
+const demoRate=b=>isHolder(b)?POOL*b/DEMO_ELIGIBLE:0;
+const pctTxt=x=>!x?"0%":x>=.1?(x*100).toFixed(1)+"%":x>=.001?(x*100).toFixed(2)+"%":(x*100).toFixed(4)+"%";
+const usd=x=>"$"+Number(x).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const modelOf=k=>MODELS.find(m=>m.key===k)||MODELS[0];
 const tile=(m,cls="tile")=>{const [bg,fg,l,f]=BRAND[m.brand]||["#333","#fff","?",""];const file=LOGO_OVERRIDE[m.key]||f;
   return `<span class="${cls}" style="background:${bg};color:${fg}">${l}${file&&LIVE?`<img src="logos/${file}.svg" alt="" onerror="if(!this.dataset.p){this.dataset.p=1;this.src='logos/${file}.png'}else this.remove()">`:""}</span>`};
@@ -160,8 +161,8 @@ function renderPicker(){
 function ring(pct){const r=26,c=2*Math.PI*r;return `<svg class="ring" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="url(#lg)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-pct/100)}" transform="rotate(-90 32 32)"/></svg>`}
 const mins=t=>Math.max(0,Math.ceil((t-Date.now())/60e3));
 function renderWallet(){
-  const t=tierOf(S.bal),next=[...TIERS].reverse().find(x=>x.min>S.bal);
-  const pct=S.wallet?(next?Math.min(100,S.bal/next.min*100):100):0;
+  const ok=isHolder(S.bal);
+  const pct=S.wallet?(ok?100:Math.min(100,S.bal/minimum*100)):0;
   $("credNum").textContent=fmt(S.credits,S.credits<100?2:0);
   $("credRate").textContent=S.wallet&&S.rate?`+${fmt(S.rate,1)}/h`:"";
   const wb=$("walletBtn");
@@ -171,14 +172,15 @@ function renderWallet(){
     wb.innerHTML=`<span class="av" style="background:conic-gradient(from ${h%360}deg,hsl(${h%360} 80% 72%),hsl(${(h>>8)%360} 70% 60%),hsl(${h%360} 80% 72%))"></span>${esc(S.wallet.slice(0,4)+"…"+S.wallet.slice(-4))}`;
   }else{wb.classList.remove("on");wb.innerHTML=LIVE?`Connect<span class="lng">&nbsp;wallet</span>`:`Try demo`}
   $("perk").innerHTML=S.wallet
-    ?`<div class="r">${ring(pct).replace('width="64" height="64"','width="44" height="44"')}<div><small>${t?esc(t.n)+" holder":"Below minimum"}</small><strong>${fmt(S.credits,1)}</strong></div></div>`
+    ?`<div class="r">${ring(pct).replace('width="64" height="64"','width="44" height="44"')}<div><small>${ok?(S.share?pctTxt(S.share)+" of each drip":"Holder"):"Below minimum"}</small><strong>${fmt(S.credits,1)}</strong></div></div>`
     :`<div class="r"><svg width="44" height="44" viewBox="0 0 32 32"><path d="M16 2c6 8 10 12.6 10 17.4a10 10 0 0 1-20 0C6 14.6 10 10 16 2z" fill="url(#lg)" opacity=".9"/></svg><div><small>Holder perks</small><span style="font-size:14px">Connect to start earning</span></div></div>`;
   const nextLine=LIVE?(S.rate>0?`in ${mins(S.next)} min`:"after a full hour held"):"every hour";
   $("drip").innerHTML=`<div class="dh">${ring(pct)}<div><small>Your AI credits</small><strong>${fmt(S.credits,2)}</strong><i>${S.rate?`+${fmt(S.rate,1)} per hour`:" "}</i></div></div>
-    <div class="drow"><span>Tier</span><span>${t?esc(t.n)+" · "+t.boost+"×":"—"}</span></div>
     <div class="drow"><span>Holding</span><span>${short(S.bal)} $VIBE</span></div>
-    <div class="drow"><span>Next tier</span><span>${next?esc(next.n)+" at "+short(next.min):"Top tier"}</span></div>
-    <div class="drow"><span>Next drip</span><span>${S.wallet?nextLine:"—"}</span></div>
+    <div class="drow"><span>Your share</span><span>${S.wallet?(ok?pctTxt(S.share):"below "+short(minimum)):"—"}</span></div>
+    <div class="drow"><span>Fee pool</span><span>${usd(poolUsd)}</span></div>
+    <div class="drow"><span>Next drip</span><span>${fmt(POOL)} credits</span></div>
+    <div class="drow"><span>Next payout</span><span>${S.wallet?nextLine:"—"}</span></div>
     <div class="dbtns"><button id="dHow">How it works</button>${S.wallet?`<button id="dOut">Disconnect</button>`:`<button id="dIn">Connect</button>`}</div>`;
   $("dHow").onclick=()=>{closePops();location.hash="how-it-works"};
   ($("dOut")||{}).onclick=()=>{closePops();disconnect()};
@@ -186,13 +188,14 @@ function renderWallet(){
   upSend();
 }
 function renderTiers(){
-  $("tiers").innerHTML=TIERS.slice().reverse().map(t=>'<tr><td>'+esc(t.n)+'</td><td>'+t.min.toLocaleString("en-US")+'</td><td>'+t.boost+'×</td></tr>').join("");
-  $("poolTxt").textContent=fmt(POOL);
+  $("poolTxt").textContent=(dripPct*100).toLocaleString("en-US",{maximumFractionDigits:2})+"%";
+  $("poolUsdTxt").textContent=usd(poolUsd);
+  $("dripPctTxt").textContent=$("dripPctTxt2").textContent=(dripPct*100).toLocaleString("en-US",{maximumFractionDigits:2})+"%";
   $("minGuide").textContent=minimum.toLocaleString("en-US");
   $("unit").textContent=unitUsd.toLocaleString("en-US",{style:"currency",currency:"USD",minimumFractionDigits:3,maximumFractionDigits:6});
   $("previewNote").hidden=LIVE;
   $("wMin").textContent=minimum.toLocaleString("en-US");
-  $("wPool").textContent=fmt(POOL);
+  $("wPool").textContent=(dripPct*100).toLocaleString("en-US",{maximumFractionDigits:2})+"%";
   $("wCount").textContent=MODELS.length;
   $("wCaption").innerHTML=LIVE?"VIBE &nbsp; / &nbsp; LIVE ON SOLANA":"VIBE &nbsp; / &nbsp; INTERACTIVE DEMO";
   $("wTry").textContent=LIVE?"Open chat":"Try the demo";
@@ -286,7 +289,7 @@ const step=n=>$("steps").innerHTML=STEPS.map((s,i)=>`<li class="${i<n?"ok":i===n
 const b64=u8=>{let s="";u8.forEach(x=>s+=String.fromCharCode(x));return btoa(s)};
 async function refreshMe(){
   if(!LIVE||!S.token)return;
-  try{const me=await api("/api/me");Object.assign(S,{wallet:me.wallet,bal:me.balance,credits:me.credits,rate:me.ratePerHour,next:me.nextSnapshot});save();renderWallet();if($("thread").hidden)renderHome()}
+  try{const me=await api("/api/me");Object.assign(S,{wallet:me.wallet,bal:me.balance,credits:me.credits,rate:me.ratePerHour,share:me.share||0,next:me.nextSnapshot});save();renderWallet();if($("thread").hidden)renderHome()}
   catch(e){if(e.status===401){Object.assign(S,{token:null,wallet:null});save();renderWallet()}}
 }
 $("wl").addEventListener("click",async e=>{
@@ -294,7 +297,7 @@ $("wl").addEventListener("click",async e=>{
   $("wl").hidden=true;$("steps").hidden=false;$("wnote").hidden=true;
   if(b.dataset.w==="demo"||!LIVE){
     for(let i=0;i<4;i++){step(i);await wait(420)}step(4);
-    const bal=6.8e6;Object.assign(S,{wallet:"HoLd7q2mXv9NdemoWALLET8rT3kP4sYe",token:null,bal,demo:true,rate:demoRate(bal),credits:250,next:Date.now()+36e5});
+    const bal=6.8e6;Object.assign(S,{wallet:"HoLd7q2mXv9NdemoWALLET8rT3kP4sYe",token:null,bal,demo:true,rate:demoRate(bal),share:bal/DEMO_ELIGIBLE,credits:250,next:Date.now()+36e5});
     save();renderWallet();renderThread();await wait(600);$("mConnect").hidden=true;toast("Demo wallet connected");return;
   }
   try{
@@ -415,7 +418,7 @@ renderTiers();renderAll();
   try{
     const r=await fetch("/api/config");if(!r.ok)throw 0;
     const cfg=await r.json();if(!cfg.live)throw 0;
-    LIVE=true;TIERS=cfg.tiers;POOL=cfg.poolPerHour;minimum=cfg.minHold||minimum;unitUsd=cfg.creditUsd||unitUsd;
+    LIVE=true;POOL=cfg.poolPerHour||0;poolUsd=cfg.poolUsd||0;dripPct=cfg.dripPct||dripPct;minimum=cfg.minHold||minimum;unitUsd=cfg.creditUsd||unitUsd;
     if(cfg.models?.length)MODELS=decorate(cfg.models);
     if(!MODELS.some(m=>m.key===S.model))S.model=MODELS[0].key;
     if(S.demo)Object.assign(S,{wallet:null,token:null,bal:0,credits:0,rate:0,demo:false});
