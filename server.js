@@ -19,6 +19,7 @@ const C = {
   dailyCapUsd: num("DAILY_CAP_USD", 20),         // hard stop for all chat spending per day
   minHold: num("MIN_HOLD", 500000),
   exclude: new Set((env.EXCLUDE_WALLETS || "").split(",").map(s => s.trim()).filter(Boolean)),
+  excludeTop: Math.max(0, num("EXCLUDE_TOP", 1)), // never pay the N biggest wallets (pump.fun bonding curve / liquidity pool)
   testBalances: Object.fromEntries((env.TEST_BALANCES || "").split(",").map(s => s.trim()).filter(Boolean)
     .map(p => { const [w, b] = p.split(":"); return [w.trim(), Number(b)]; })),
   openrouterKey: env.OPENROUTER_API_KEY || "",
@@ -140,18 +141,22 @@ async function liveBalance(wallet) {
 // so buying right before a snapshot and selling right after earns nothing.
 const getPool = async () => Number(await getMeta("pool_usd") || 0);
 let snapshotRunning = false;
+let autoExcluded = new Set();
 async function snapshot() {
   if (snapshotRunning) return { skipped: true };
   snapshotRunning = true;
   try {
     const now = await fetchAllHolders();
+    // the biggest wallets are the bonding curve / liquidity pool, not people
+    const top = C.mint ? [...now].sort((a, b) => b[1] - a[1]).slice(0, C.excludeTop).map(([w]) => w) : [];
+    autoExcluded = new Set(top);
     const prev = new Map((await db.query("select wallet,balance from holders")).rows.map(r => [r.wallet, r.balance]));
     const wallets = new Set([...prev.keys()]);
     for (const [w, b] of now) if (eligible(b)) wallets.add(w);
 
     const held = new Map(); let total = 0;
     for (const w of wallets) {
-      if (C.exclude.has(w)) continue;
+      if (C.exclude.has(w) || autoExcluded.has(w)) continue;
       const h = Math.min(now.get(w) || 0, prev.get(w) || 0);
       if (!eligible(h)) continue;
       held.set(w, h); total += h;
@@ -173,6 +178,7 @@ async function snapshot() {
     await setMeta("last_drip_usd", dripUsd);
     await setMeta("last_snapshot", Date.now());
     await setMeta("eligible", held.size);
+    if (top.length) console.log(`snapshot: not paying top ${top.length} wallet(s): ${top.map(w => w.slice(0, 4) + "…" + w.slice(-4)).join(", ")}`);
     console.log(`snapshot: ${now.size} holders seen, ${held.size} earning, $${dripUsd.toFixed(4)} dripped (${dripCredits.toFixed(1)} credits), pool left $${(poolBefore - dripUsd).toFixed(2)}`);
     return { seen: now.size, earning: held.size, droppedUsd: dripUsd, credits: dripCredits, poolLeftUsd: poolBefore - dripUsd };
   } finally { snapshotRunning = false; }
@@ -248,7 +254,7 @@ app.get("/api/me", wrap(async (req, res) => {
 
 app.get("/api/top", wrap(async (req, res) => {
   const r = await db.query("select wallet,balance,rate from holders where balance>0 order by balance desc limit 20");
-  res.json(r.rows.filter(x => !C.exclude.has(x.wallet)).slice(0, 10)
+  res.json(r.rows.filter(x => !C.exclude.has(x.wallet) && !autoExcluded.has(x.wallet)).slice(0, 10)
     .map(x => ({ wallet: x.wallet.slice(0, 4) + "…" + x.wallet.slice(-4), balance: x.balance, perDay: x.rate * 1440 / C.intervalMin })));
 }));
 
