@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Holdmind</title>
-<meta name="claude:search" content="Holdmind is an AI chat app where holding a Solana token replaces a subscription. Holders connect a wallet, earn hourly AI credits and use ChatGPT, Claude, Gemini, Grok, Perplexity, DeepSeek and image models in one place. It has a dark interface with a glowing aura, a serif headline, a glass message box and a model picker grouped by task.">
+<title>Vibe</title>
+<meta name="claude:search" content="Vibe is an AI chat app where holding a Solana token replaces a subscription. Holders connect a wallet, earn hourly AI credits and use ChatGPT, Claude, Gemini, Grok, Perplexity, DeepSeek and image models in one place. It has a monochrome dark interface with a terminal-prompt logo, a chat and how-it-works tab, recently added models in the sidebar and a model picker sortable by release date.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#08080b;--s1:#0d0d12;--s2:#14141b;--s3:#1c1c25;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--ink:#f3f3f6;--mute:#8e8e9c;--dim:#5c5c6a;--acc:#a3b8ff;--mint:#6af2c8;--lil:#cbb8ff;--warn:#ffb47a;--serif:"Inter Tight",Inter,system-ui,sans-serif;--mono:Inter,system-ui,sans-serif;--code:"JetBrains Mono",ui-monospace,monospace}
+:root{color-scheme:dark;--bg:#08080b;--s1:#0d0d12;--s2:#14141b;--s3:#1c1c25;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--ink:#f3f3f6;--mute:#8e8e9c;--dim:#5c5c6a;--acc:#ffffff;--mint:#ffffff;--lil:#ffffff;--warn:#ffb47a;--serif:"Inter Tight",Inter,system-ui,sans-serif;--mono:Inter,system-ui,sans-serif;--code:"JetBrains Mono",ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.6 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;font-feature-settings:"cv11","ss01";letter-spacing:-.006em;overflow:hidden;-webkit-font-smoothing:antialiased}
@@ -22,6 +22,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:16%;background:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20color%3D%22%23fff%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20width%3D%22512%22%20height%3D%22512%22%20fill%3D%22currentColor%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2218%22%20fill%3D%22%23000%22%2F%3E%3Cpath%20d%3D%22M9%2017H25L54%2047Q57%2050%2054%2053L25%2083H9L39%2050ZM54%2069H93V83H54Z%22%2F%3E%3C%2Fsvg%3E">
 </head>
 <body>
 
@@ -59,14 +60,14 @@ aside{background:var(--s1);border-right:1px solid var(--line);display:flex;flex-
 <div class="app" id="app">
 <aside id="side"><div class="sin">
   <div class="brand">
-    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cbb8ff"/><stop offset=".5" stop-color="#a3b8ff"/><stop offset="1" stop-color="#6af2c8"/></linearGradient></defs><path d="M16 2c6 8 10 12.6 10 17.4a10 10 0 0 1-20 0C6 14.6 10 10 16 2z" fill="url(#lg)"/><path d="M12 19.5a4 4 0 0 0 4 4" stroke="#08080b" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
-    <b>Holdmind</b>
+    <svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs><path fill="currentColor" d="M9 17H25L54 47Q57 50 54 53L25 83H9L39 50ZM54 69H93V83H54Z"/></svg>
+    <b>Vibe</b>
     <button class="ib" id="collapse" aria-label="Hide sidebar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
   </div>
   <button class="newc" id="newChat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>New chat<kbd>Ctrl K</kbd></button>
-  <div class="chats" id="chats"></div>
+  <nav id="models"></nav><div class="chats" id="chats"></div>
   <button class="perk" id="perk"></button>
-  <div class="links"><button id="howBtn">How it works</button><button id="boardBtn">Top holders</button></div>
+  <div class="links"><button id="boardBtn">Top holders</button></div>
 </div></aside>
 
 <style>
@@ -96,13 +97,36 @@ main{display:flex;flex-direction:column;height:100%;position:relative;overflow:h
 <main>
   <header class="top">
     <button class="ib show" id="expand" aria-label="Show sidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-    <div class="sp"></div>
+    <nav class="tabs" aria-label="Main"><button id="chatTab">Chat</button><button id="howBtn">How it works</button></nav><div class="sp"></div>
     <button class="cred" id="credPill" aria-label="Your AI credits">
       <svg class="drop" width="16" height="18" viewBox="0 0 32 32"><path d="M16 2c6 8 10 12.6 10 17.4a10 10 0 0 1-20 0C6 14.6 10 10 16 2z" fill="url(#lg)"/></svg>
       <b id="credNum">0</b><i id="credRate"></i>
     </button>
     <button class="wbtn" id="walletBtn">Connect wallet</button>
-  </header>
+  </header><section id="guide" hidden aria-label="How it works"><article>
+<div class="eyebrow">VIBE &nbsp; / &nbsp; HOLDER GUIDE</div>
+<h1>How it works</h1>
+<p class="intro">Hold $VIBE on Solana to earn AI credits. Use one balance for writing, coding, research and images across all available models.</p>
+<div class="stats"><div><b id="minGuide"></b>Minimum $VIBE</div><div><b id="poolTxt"></b>Shared credits / hour</div><div><b>1 hour</b>Snapshot interval</div></div>
+<h2>From wallet to chat</h2>
+<ol>
+<li><h3>Connect your Solana wallet</h3><p>Choose Connect wallet and sign the ownership message. Vibe reads your public $VIBE balance. Signing in does not require a token transfer or a seed phrase.</p></li>
+<li><h3>Hold through an hourly interval</h3><p>Vibe compares your balance at the start and end of each hour. The lower amount counts. If either snapshot is below the minimum, you earn nothing for that interval.</p>
+<div class="example"><b>Example</b> You start with 800,000 $VIBE and finish with 1,200,000. Only 800,000 counts this hour. The extra 400,000 can count next hour if you keep it.</div></li>
+<li><h3>Earn a share of the pool</h3><p>Creator fees from $VIBE trades fund the treasury that pays for AI usage. Each hour, eligible wallets share the credit pool according to their qualifying balances and tier multipliers. The treasury, developer wallet and liquidity pool are excluded.</p></li>
+<li><h3>Pick a model and send a message</h3><p>Open All models to filter by task or sort by date added to OpenRouter. Switch models in the composer. Each response draws from the same credit balance. Check the cost below the reply.</p></li>
+</ol>
+<h2>Holder tiers</h2><p>Your multiplier increases your weight in the pool. The number of credits you receive also depends on the other eligible holders.</p>
+<table><thead><tr><th>Tier</th><th>Minimum $VIBE</th><th>Weight</th></tr></thead><tbody id="tiers"></tbody></table>
+<h2>Credits and usage</h2>
+<details open><summary>How many messages can I send?</summary><p>One credit covers <span id="unit"></span> of AI usage. The model and the size of the request and response affect the cost. For example, a reply that uses 4 credits leaves 96 from a balance of 100.</p></details>
+<details><summary>Where can I check my next payout?</summary><p>Open the credit balance in the header to see your tier, estimated hourly rate and next snapshot. Your rate can change as eligible balances change.</p></details>
+<details><summary>Why haven’t I earned credits yet?</summary><p>Check that you connected the wallet holding $VIBE and met the minimum at both snapshots. Buying just before the end of an hour does not qualify a previously empty wallet for that hour.</p></details>
+<details><summary>Can I sell or withdraw credits?</summary><p>No. Credits are for AI usage inside Vibe. When your balance runs low, try a lower-cost model or wait for the next eligible distribution.</p></details>
+<p id="previewNote">Demo mode · Wallet balances, credits and replies are simulated.</p>
+<button id="backChat">Back to chat &nbsp; →</button>
+</article></section>
+
 
 <style>
 .home{position:relative;min-height:calc(100% + 0px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px 48px;text-align:center}
@@ -128,9 +152,9 @@ main{display:flex;flex-direction:column;height:100%;position:relative;overflow:h
   <div class="scroller" id="scroller">
     <section class="home" id="home">
       <div class="aura" aria-hidden="true"><div></div><div></div></div>
-      <div class="orb" aria-hidden="true"></div>
-      <h1 id="greet">Every top AI. <em>Paid for by holding.</em></h1>
-      <p class="lead" id="lead">No subscription. Connect a wallet that holds $MIND and credits drip in every hour from trading fees. Spend them on any model below.</p>
+      <div class="signature"><svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M9 17H25L54 47Q57 50 54 53L25 83H9L39 50ZM54 69H93V83H54Z"/></svg></div>
+      <h1 id="greet">What’s the vibe?</h1>
+      <p class="lead" id="lead">No subscription. Connect a wallet that holds $VIBE and credits drip in every hour from trading fees. Spend them on any model below.</p>
       <div class="slot" id="homeSlot"></div>
       <div class="tasks" id="tasks"></div>
       <div class="lineup" aria-label="Available models"><div class="track" id="lineup"></div></div>
@@ -189,7 +213,7 @@ main{display:flex;flex-direction:column;height:100%;position:relative;overflow:h
 .send:hover:not(:disabled){transform:scale(1.06)}
 .send:disabled{background:var(--s3);color:var(--dim);cursor:default}
 </style>
-  <div class="dock idle" id="dock"><div class="slot" id="dockSlot"></div><div class="note">Credits come from $MIND trading fees, never from your wallet. Models can make mistakes.</div></div>
+  <div class="dock idle" id="dock"><div class="slot" id="dockSlot"></div><div class="note">Credits come from $VIBE trading fees, never from your wallet. Models can make mistakes.</div></div>
   <div class="box" id="composer"><div class="boxin">
     <textarea id="prompt" rows="1" placeholder="Ask anything…" aria-label="Message"></textarea>
     <div class="brow">
@@ -249,7 +273,7 @@ main{display:flex;flex-direction:column;height:100%;position:relative;overflow:h
 </style>
 <div class="pop" id="picker" role="dialog" aria-label="Choose a model" hidden>
   <div class="ptabs" id="ptabs"></div>
-  <div class="plist"><input class="psearch" id="psearch" placeholder="Search models" aria-label="Search models"><div id="plist"></div></div>
+  <div class="plist"><input class="psearch" id="psearch" placeholder="Search models" aria-label="Search models"><div class="sorter"><label for="order">Added to OpenRouter · UTC</label><select id="order"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">A–Z</option></select></div><div id="plist"></div></div>
 </div>
 <div class="pop" id="drip" role="dialog" aria-label="Your credits" hidden></div>
 
@@ -298,37 +322,93 @@ main{display:flex;flex-direction:column;height:100%;position:relative;overflow:h
 </style>
 <div class="modal" id="mConnect" hidden><div class="sheet">
   <button class="x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <h2>Connect your wallet</h2><p>We read your $MIND balance and you sign one message to prove the wallet is yours.</p>
+  <h2 id="cTitle">Connect your wallet</h2><p id="cText">We read your $VIBE balance and you sign one message to prove the wallet is yours.</p>
   <div class="wl" id="wl"></div>
   <ol class="steps" id="steps" hidden></ol>
   <div class="wnote" id="wnote" hidden></div>
-  <div class="safe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none;margin-top:2px"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>No transaction, no fee, no approvals. Holdmind never asks for your seed phrase.</div>
-</div></div>
-<div class="modal" id="mHow" hidden><div class="sheet wide">
-  <button class="x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <h2>How the drip works</h2><p>Trading fees from $MIND buy AI usage. Every hour it is shared out between holders.</p>
-  <div class="flow">
-    <div><em>1</em><b>Trades</b><span>Every buy and sell pays a small creator fee.</span></div>
-    <div><em>2</em><b>Treasury</b><span>Fees go to a public wallet that tops up AI credit.</span></div>
-    <div><em>3</em><b>Snapshot</b><span>Each hour we check who held through the whole hour.</span></div>
-    <div><em>4</em><b>Drip</b><span>The hour's pool is split by balance and tier.</span></div>
-  </div>
-  <div class="tiers" id="tiers"></div>
-  <ul class="rules">
-    <li>Every hour <b id="poolTxt">1,000</b> credits are shared out. 1 credit = $0.001 of AI usage.</li>
-    <li>You earn on the smaller of your balance at the start and end of the hour, so buying just before a snapshot earns nothing.</li>
-    <li>Each reply costs exactly what the model charges. Cheaper models stretch your credits further.</li>
-    <li>The liquidity pool, dev wallet and treasury never earn. Credits can't be withdrawn or sold.</li>
-  </ul>
+  <div class="safe"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none;margin-top:2px"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>No transaction, no fee, no approvals. Vibe never asks for your seed phrase.</div>
 </div></div>
 <div class="modal" id="mBoard" hidden><div class="sheet">
   <button class="x" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <h2>Top holders</h2><p>Credits each wallet earns per day at the current rate.</p>
-  <table class="lb"><thead><tr><th>#</th><th>Wallet</th><th>$MIND</th><th>Per day</th></tr></thead><tbody id="lbBody"></tbody></table>
+  <table class="lb"><thead><tr><th>#</th><th>Wallet</th><th>$VIBE</th><th>Per day</th></tr></thead><tbody id="lbBody"></tbody></table>
   <p class="sample" id="lbNote">Sample wallets until launch.</p>
 </div></div>
 <div id="toast" role="status"></div>
 
+<style>:root{--bg:#151516;--s1:#101011;--s2:#212123;--s3:#303032;--ink:#f5f3ef;--mute:#aba9a6;--dim:#918f8d;--acc:#ffffff;--mint:var(--acc);--lil:var(--acc)}
+body::after,.aura,.lineup{display:none}
+.sin{padding:18px 14px 14px;overflow-y:auto}
+.brand{padding:2px 7px 23px;gap:8px}
+.newc,.perk,.box,.boxin,.sheet,.pop{background:var(--s2);box-shadow:none}
+.newc{border-radius:10px;font-size:14px}
+.newc svg{color:var(--acc)}
+#models h6,.chats h6{font:500 12px Inter,system-ui;color:var(--dim);margin:24px 10px 8px}
+#models button{display:flex;align-items:center;width:100%;height:38px;border-radius:9px;gap:12px;padding:0 11px;font-size:13px;color:#cccac8}
+#models button:hover,#models button[aria-pressed=true]{background:#ffffff0d;color:white}
+#models button[aria-pressed=true]:after{content:'';width:5px;height:5px;border-radius:50%;background:var(--acc);margin-left:auto}
+#models .tile,#browse span,.pick .tile{width:20px;height:20px;border-radius:6px;font-size:11px}
+#browse span{font:20px/18px system-ui;color:var(--mute)}
+#browse small{margin-left:auto;color:var(--dim)}
+.chats{margin-top:0;min-height:104px}.empty{font-size:13px;line-height:1.5;max-width:200px}
+.perk{background:#19191a;border-radius:12px}.perk strong{font-size:16px}.perk svg{width:30px}
+.top{padding:16px 24px;gap:12px}
+.wbtn,.cred{height:36px;border-radius:10px;font-size:13px}.cred{background:transparent}.drop{animation:none}
+.home{padding:26px 22px 106px}
+.signature{color:var(--acc);width:146px;margin-bottom:20px;line-height:0}
+.home h1{max-width:none;font:500 clamp(32px,3.65vw,54px)/1.13 var(--serif);letter-spacing:-.05em;margin-bottom:14px}
+.home .lead{font-size:15px;line-height:1.6;max-width:460px;margin-bottom:32px;text-wrap:balance}
+.slot{max-width:730px}
+.box{background:#414143;border-radius:22px;box-shadow:0 12px 32px #0002}
+.boxin{border-radius:21px;padding:16px 14px 13px 18px;background:#222224}
+.box textarea{min-height:66px;padding-left:4px}
+.send,.send:disabled{background:var(--acc);color:#28170e;width:36px;height:36px}
+.send:disabled{opacity:.72}
+.pick{font-size:13px;background:#ffffff08;border:1px solid var(--line);border-radius:10px}
+.tasks{margin-top:20px;gap:8px}.tasks button{font-size:13px;height:35px;padding:0 13px;background:none;color:var(--mute);border-color:#ffffff18}
+.tasks button:hover{background:var(--s2)}.tasks svg{color:var(--acc);opacity:1}
+@media(max-width:860px){.top{padding:12px;gap:7px}.home{padding:24px 16px 60px}.signature{width:110px}.home h1{max-width:14ch}.home .lead{font-size:14px;max-width:360px;margin-bottom:24px}.tasks button{padding:0 10px;font-size:12px}.tasks{gap:6px}.sin{width:100%}}
+@media(max-height:680px){.signature{width:82px;margin-bottom:10px}.home{padding-bottom:26px}#models button{height:32px}}
+.home h1{letter-spacing:-.032em}
+.brand>svg,.signature{color:var(--acc)}.brand b{font:600 24px/1 var(--serif);letter-spacing:-.05em}.brand{gap:6px}
+.signature svg{width:70px;height:auto}.signature{margin-bottom:22px}
+.sorter{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--mute);padding:6px 8px 12px;gap:6px}
+.sorter select{font:inherit;color:var(--ink);background:var(--s3);padding:6px;border:0;border-radius:6px}
+.added{margin-left:auto;flex:none;font-size:12px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.added strong{display:block;font-weight:500;color:var(--acc)}
+#models button{font-size:12.5px;gap:9px;text-align:left}
+#models button .tile{flex:none}
+#picker{grid-template-rows:minmax(0,1fr)}
+@media(max-width:860px){#picker{grid-template-rows:auto minmax(0,1fr)}.mi{gap:8px;padding:10px 4px}.mi b{font-size:13px}.mi small,.added,.sorter{font-size:11px}.mi .tile{width:24px;height:24px}.signature svg{width:54px}.pick{min-width:0}#pickName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.send{flex:none}}
+:root{--bg:#111;--s1:#090909;--s2:#1c1c1c;--s3:#303030;--ink:#fafafa;--acc:#fff;--mute:#aaa;--dim:#929292;--warn:#eee;--lil:#fff;--mint:#fff}
+.top{background:var(--bg)}.brand svg,.signature,.tasks svg{color:white}.send,.send:disabled{background:white;color:#111}.box:focus-within{background:#777}.boxin{background:#202020}
+/* monochrome everywhere except the model logos */
+.tile:not(:has(img)){background:#2c2c2c!important;color:#e6e6e6!important}
+.wl i,.av{filter:grayscale(1)}
+.tabs{display:flex;gap:22px;align-items:center}.tabs button{font-size:14px;font-weight:500;height:36px;color:#999;border-bottom:2px solid transparent}.tabs button:hover,.tabs button[aria-current]{color:white}.tabs button[aria-current]{border-color:white}
+#guide{flex:1;overflow:auto;margin-top:66px;overscroll-behavior:contain}
+main.reading .scroller,main.reading .dock{display:none}
+#guide article{max-width:756px;margin:auto;padding:54px 28px 90px}
+.eyebrow,#previewNote{font:12px/1.6 var(--code);color:#999;letter-spacing:.05em}
+#guide h1{font:500 clamp(38px,5vw,58px)/1.1 var(--serif);letter-spacing:-.04em;margin:15px 0}
+#guide p{color:#bcbcbc;margin:6px 0 16px;line-height:1.65}
+#guide .intro{font-size:18px;text-wrap:pretty}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:32px 0;border-block:1px solid #353535;padding:22px 0}
+.stats div{font-size:13px;color:#aaa}.stats b{display:block;font:500 27px var(--serif);color:white;letter-spacing:-.025em;margin-bottom:5px}
+#guide h2{font:500 26px var(--serif);letter-spacing:-.025em;margin:42px 0 20px}
+#guide ol{list-style:none;padding:0;counter-reset:step}
+#guide li{position:relative;padding-left:46px;margin-bottom:27px;counter-increment:step}
+#guide li:before{content:counter(step);position:absolute;left:0;top:0;border:1px solid #444;border-radius:50%;width:28px;height:28px;text-align:center;font:13px/28px var(--code)}
+#guide h3{font:500 17px/28px Inter,system-ui;margin:0}
+#guide .example{display:block;background:#1e1e1e;color:#bbb;border:0;border-radius:12px;padding:16px 20px;font-size:14px}
+.example b{display:block;color:white;margin-bottom:4px}
+#guide table{width:100%;border-collapse:collapse}#guide th,#guide td{text-align:right;border-bottom:1px solid #333;padding:13px 0;font-size:14px}#guide th{color:#aaa;font-weight:400}#guide :is(th,td):first-child{text-align:left}
+#guide details{border-bottom:1px solid #333}#guide summary{cursor:pointer;padding:16px 0;font-weight:500}#guide #previewNote{margin:30px 0}
+#backChat{background:white;color:black;border-radius:10px;padding:10px 16px;font-weight:500;margin-top:14px}
+@media(max-width:650px){.tabs{gap:12px}.tabs button{font-size:12px;white-space:nowrap}.top{padding:10px 7px;gap:5px}.cred{padding:0 7px;gap:4px}.cred b{font-size:12px}.wbtn:not(.on){padding:0 9px}.wbtn.on{max-width:98px;overflow:hidden}#guide article{padding:24px 19px 64px}#guide .intro{font-size:16px}.stats{gap:8px}.stats b{font-size:20px}.stats div{font-size:11px}#guide li{padding-left:36px}#guide p{font-size:14px}}
+@media(max-width:370px){.cred svg{display:none}.tabs{gap:8px}.top{gap:2px}}
+@media(max-width:860px){aside#side{z-index:40}}
+</style>
 <script src="app.js"></script>
 </body>
 </html>

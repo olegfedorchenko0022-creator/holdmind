@@ -1,5 +1,5 @@
 {
-/* Holdmind front end.
+/* Vibe front end.
    LIVE: served by server.js, everything goes through /api.
    DEMO: no server answers /api (a preview), sample data is used. */
 /* Logos: put official logo files in public/logos/ named as the 4th value (e.g. logos/openai.svg).
@@ -8,21 +8,35 @@ const BRAND={OpenAI:["#ececf1","#111114","O","openai"],Anthropic:["#ead7c3","#3b
   Perplexity:["#c6efe9","#0c4944","P","perplexity-color"],DeepSeek:["#d3daff","#25349e","D","deepseek-color"],Moonshot:["#2a2a33","#e8e8f0","K","kimi-color"],Alibaba:["#e3d8ff","#47289c","Q","qwen-color"],
   Meta:["#d2e6ff","#0a4ba3","L","meta-color"],Mistral:["#ffdfc4","#873a00","M","mistral-color"]};
 const LOGO_OVERRIDE={}; // a model can have its own logo file
-let MODELS=[
-  {key:"gpt",name:"ChatGPT",brand:"OpenAI",desc:"The all-rounder most people know",tasks:["write","code","reason"],level:4},
-  {key:"claude",name:"Claude Sonnet",brand:"Anthropic",desc:"Best for writing and everyday coding",tasks:["write","code"],level:3},
-  {key:"claude-opus",name:"Claude Opus",brand:"Anthropic",desc:"Deepest thinking for the hardest problems",tasks:["code","reason"],level:4},
-  {key:"gemini",name:"Gemini",brand:"Google",desc:"Huge memory, great with long documents",tasks:["research","reason"],level:4},
-  {key:"grok",name:"Grok",brand:"xAI",desc:"Current events, sharp and less filtered",tasks:["research","write"],level:3},
-  {key:"sonar",name:"Perplexity",brand:"Perplexity",desc:"Searches the web and cites its sources",tasks:["research"],level:3},
-  {key:"deepseek",name:"DeepSeek",brand:"DeepSeek",desc:"Strong reasoning at a tiny price",tasks:["code","reason","fast"],level:1},
-  {key:"kimi",name:"Kimi",brand:"Moonshot",desc:"Long, agent-style coding tasks",tasks:["code","reason"],level:2},
-  {key:"qwen",name:"Qwen",brand:"Alibaba",desc:"Top open model for code and maths",tasks:["code"],level:2},
-  {key:"gemini-flash",name:"Gemini Flash",brand:"Google",desc:"Instant answers for quick questions",tasks:["fast"],level:2},
-  {key:"llama",name:"Llama",brand:"Meta",desc:"Open-source, fast and light",tasks:["fast"],level:1},
-  {key:"mistral",name:"Mistral Large",brand:"Mistral",desc:"Natural in many languages",tasks:["write"],level:1},
-  {key:"image",name:"Nano Banana",brand:"Google",desc:"Creates and edits images from text",tasks:["image"],image:true,level:3},
-];
+/* Full model names and OpenRouter release dates. The live server sends these itself; this list is the fallback. */
+const releases={"openai/gpt-6.3-astra":{"name":"GPT-6.3 Astra","time":1796996550},"anthropic/claude-sonnet-5.5":{"name":"Claude Sonnet 5.5","time":1790618686},"anthropic/claude-opus-5.5":{"name":"Claude Opus 5.5","time":1790094732},"google/gemini-4-neon":{"name":"Gemini 4 Neon","time":1795006977},"x-ai/grok-4.7":{"name":"Grok 4.7","time":1790007541},"perplexity/sonar-pro":{"name":"Sonar Pro","time":1741312423},"deepseek/deepseek-v4.1-flash-1214":{"name":"DeepSeek V4.1 Flash 1214","time":1797250980},"moonshotai/kimi-k3.1-pro":{"name":"Kimi K3.1 Pro","time":1792778188},"qwen/qwen4-max":{"name":"Qwen4 Max","time":1794795526},"google/gemini-3.8-flash":{"name":"Gemini 3.8 Flash","time":1788362056},"meta-llama/llama-4-maverick":{"name":"Llama 4 Maverick","time":1743881822},"mistralai/mistral-large-4-0":{"name":"Mistral Large 4","time":1791294122},"google/gemini-nano-banana-3":{"name":"Nano Banana 3","time":1796749366}};
+function decorate(models){
+  return models.map(m=>{const r=releases[m.id]||{};return {...m,name:m.label||r.name||m.name,time:m.time||r.time||0}});
+}
+function sortModels(items){
+  const order=$("order").value;
+  items.sort((a,b)=>order==="az"?a.name.localeCompare(b.name):!a.time||!b.time?b.time-a.time:order==="old"?a.time-b.time:b.time-a.time);
+}
+function dateLabel(m){
+  if(!m.time)return "—";
+  const date=new Date(m.time*1000).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+  return (m.time===Math.max(...MODELS.map(x=>x.time))?'<strong>Latest</strong>':'')+date;
+}
+let MODELS=decorate([
+  {key:"gpt",id:"openai/gpt-6.3-astra",name:"ChatGPT",brand:"OpenAI",desc:"The all-rounder most people know",tasks:["write","code","reason"],level:4},
+  {key:"claude",id:"anthropic/claude-sonnet-5.5",name:"Claude Sonnet",brand:"Anthropic",desc:"Best for writing and everyday coding",tasks:["write","code"],level:3},
+  {key:"claude-opus",id:"anthropic/claude-opus-5.5",name:"Claude Opus",brand:"Anthropic",desc:"Deepest thinking for the hardest problems",tasks:["code","reason"],level:4},
+  {key:"gemini",id:"google/gemini-4-neon",name:"Gemini",brand:"Google",desc:"Huge memory, great with long documents",tasks:["research","reason"],level:4},
+  {key:"grok",id:"x-ai/grok-4.7",name:"Grok",brand:"xAI",desc:"Current events, sharp and less filtered",tasks:["research","write"],level:3},
+  {key:"sonar",id:"perplexity/sonar-pro",name:"Perplexity",brand:"Perplexity",desc:"Searches the web and cites its sources",tasks:["research"],level:3},
+  {key:"deepseek",id:"deepseek/deepseek-v4.1-flash-1214",name:"DeepSeek",brand:"DeepSeek",desc:"Strong reasoning at a tiny price",tasks:["code","reason","fast"],level:1},
+  {key:"kimi",id:"moonshotai/kimi-k3.1-pro",name:"Kimi",brand:"Moonshot",desc:"Long, agent-style coding tasks",tasks:["code","reason"],level:2},
+  {key:"qwen",id:"qwen/qwen4-max",name:"Qwen",brand:"Alibaba",desc:"Top open model for code and maths",tasks:["code"],level:2},
+  {key:"gemini-flash",id:"google/gemini-3.8-flash",name:"Gemini Flash",brand:"Google",desc:"Instant answers for quick questions",tasks:["fast"],level:2},
+  {key:"llama",id:"meta-llama/llama-4-maverick",name:"Llama",brand:"Meta",desc:"Open-source, fast and light",tasks:["fast"],level:1},
+  {key:"mistral",id:"mistralai/mistral-large-4-0",name:"Mistral Large",brand:"Mistral",desc:"Natural in many languages",tasks:["write"],level:1},
+  {key:"image",id:"google/gemini-nano-banana-3",name:"Nano Banana",brand:"Google",desc:"Creates and edits images from text",tasks:["image"],image:true,level:3},
+]);
 const TASKS=[["all","All models"],["write","Writing"],["code","Coding"],["research","Research"],["reason","Reasoning"],["fast","Fast & cheap"],["image","Images"]];
 const CHIPS=[
   ["write","Write","claude","Draft a launch thread for my project…","M4 20h4L19 9l-4-4L4 16v4z"],
@@ -33,7 +47,7 @@ const CHIPS=[
   ["fast","Quick answer","gemini-flash","Ask a quick question…","M13 3L5 14h6l-1 7 8-11h-6z"],
 ];
 let TIERS=[{n:"Gold",min:10e6,boost:1.5},{n:"Silver",min:3e6,boost:1.25},{n:"Bronze",min:5e5,boost:1}];
-let POOL=1000;
+let POOL=1000,minimum=500000,unitUsd=0.001;
 const DEMO_ELIGIBLE=620e6;
 const SAMPLE_BOARD=[["7xKp…9fQa",41.2e6],["Gm3t…Lw2e",28.9e6],["9QbV…r7Cd",19.4e6],["F2aa…x1Mz",12.7e6],["Dw8n…kP4s",8.1e6],["4hTe…Ue6j",5.6e6],["Bq1Z…oY0v",3.3e6],["Rk5c…3nHf",1.2e6]];
 
@@ -98,9 +112,10 @@ function renderHome(){
   const row=MODELS.map(m=>`<span>${tile(m)}${esc(m.name)}</span>`).join("");
   $("lineup").innerHTML=row+row;
   const h=new Date().getHours(),part=h<5?"night":h<12?"morning":h<18?"afternoon":"evening";
-  $("greet").innerHTML=S.wallet?`Good ${part}, holder.`:`Every top AI.<br>Paid for by holding.`;
-  $("lead").textContent=S.wallet?(S.credits>0?`You have ${fmt(S.credits,1)} credits. Pick a model and ask anything.`:`Your wallet is connected. Credits arrive after you've held $MIND through a full hour.`)
-    :"No subscription. Connect a wallet that holds $MIND and credits drip in every hour from trading fees. Spend them on any model below.";
+  $("greet").innerHTML=S.wallet?`Good ${part}, holder.`:`What’s the vibe?`;
+  $("lead").textContent=S.wallet?(S.credits>0?`You have ${fmt(S.credits,1)} credits. Pick a model and ask anything.`:`Your wallet is connected. Credits arrive after you've held $VIBE through a full hour.`)
+    :LIVE?"No subscription. Connect a wallet that holds $VIBE and credits drip in every hour from trading fees. Spend them on any model below."
+    :"Interactive demo · Wallet, credits and AI replies are simulated.";
 }
 function renderThread(){
   const c=cur(),has=!!(c&&c.msgs.length);
@@ -121,16 +136,25 @@ function renderThread(){
   $("scroller").scrollTop=1e9;
 }
 function renderPick(){
+  const quick=MODELS.slice().sort((a,b)=>b.time-a.time).slice(0,5);
+  $("models").innerHTML='<h6>Recently added</h6>'+quick.map((m,i)=>'<button data-index="'+i+'" aria-pressed="'+(S.model===m.key)+'">'+tile(m)+esc(m.name)+'</button>').join('')+'<button id="browse"><span>⊞</span> All models <small>'+MODELS.length+'</small></button>';
+  $("models").onclick=e=>{
+    const btn=e.target.closest("button");if(!btn)return;
+    $("app").classList.remove("open");
+    if(btn.id==="browse"){requestAnimationFrame(()=>$("pickBtn").click());return}
+    S.model=quick[Number(btn.dataset.index)].key;save();renderPick();closePops();ta.placeholder="Ask anything…";ta.focus();
+  };
   const m=modelOf(S.model);
   $("pickTile").outerHTML=tile(m,"tile").replace('class="tile"','class="tile" id="pickTile"');
   $("pickName").textContent=m.name;
-  $("est").textContent="";
+  $("est").hidden=true;
 }
 function renderPicker(){
   $("ptabs").innerHTML=TASKS.filter(t=>t[0]==="all"||MODELS.some(m=>m.tasks.includes(t[0]))).map(t=>`<button data-task="${t[0]}" class="${S.task===t[0]?"on":""}">${t[1]}</button>`).join("");
   const q=$("psearch").value.trim().toLowerCase();
   const list=MODELS.filter(m=>(S.task==="all"||m.tasks.includes(S.task))&&(!q||(m.name+m.brand+m.desc).toLowerCase().includes(q)));
-  $("plist").innerHTML=list.map(m=>`<button class="mi${m.key===S.model?" on":""}" data-model="${m.key}">${tile(m)}<span><b>${esc(m.name)}${m.image?'<span class="tag">Images</span>':""}${m.key==="sonar"?'<span class="tag">Web</span>':""}</b><small>${esc(m.brand)} · ${esc(m.desc)}</small></span></button>`).join("")
+  sortModels(list);
+  $("plist").innerHTML=list.map(m=>`<button class="mi${m.key===S.model?" on":""}" data-model="${m.key}">${tile(m)}<span><b>${esc(m.name)}${m.image?'<span class="tag">Images</span>':""}${m.key==="sonar"?'<span class="tag">Web</span>':""}</b><small>${esc(m.brand)} · ${esc(m.desc)}</small></span><span class="added">${dateLabel(m)}</span></button>`).join("")
     ||`<div class="empty">No model matches.</div>`;
 }
 function ring(pct){const r=26,c=2*Math.PI*r;return `<svg class="ring" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="url(#lg)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-pct/100)}" transform="rotate(-90 32 32)"/></svg>`}
@@ -145,27 +169,51 @@ function renderWallet(){
     wb.classList.add("on");
     const h=[...S.wallet].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);
     wb.innerHTML=`<span class="av" style="background:conic-gradient(from ${h%360}deg,hsl(${h%360} 80% 72%),hsl(${(h>>8)%360} 70% 60%),hsl(${h%360} 80% 72%))"></span>${esc(S.wallet.slice(0,4)+"…"+S.wallet.slice(-4))}`;
-  }else{wb.classList.remove("on");wb.innerHTML=`Connect<span class="lng">&nbsp;wallet</span>`}
+  }else{wb.classList.remove("on");wb.innerHTML=LIVE?`Connect<span class="lng">&nbsp;wallet</span>`:`Try demo`}
   $("perk").innerHTML=S.wallet
     ?`<div class="r">${ring(pct).replace('width="64" height="64"','width="44" height="44"')}<div><small>${t?esc(t.n)+" holder":"Below minimum"}</small><strong>${fmt(S.credits,1)}</strong></div></div>`
     :`<div class="r"><svg width="44" height="44" viewBox="0 0 32 32"><path d="M16 2c6 8 10 12.6 10 17.4a10 10 0 0 1-20 0C6 14.6 10 10 16 2z" fill="url(#lg)" opacity=".9"/></svg><div><small>Holder perks</small><span style="font-size:14px">Connect to start earning</span></div></div>`;
   const nextLine=LIVE?(S.rate>0?`in ${mins(S.next)} min`:"after a full hour held"):"every hour";
   $("drip").innerHTML=`<div class="dh">${ring(pct)}<div><small>Your AI credits</small><strong>${fmt(S.credits,2)}</strong><i>${S.rate?`+${fmt(S.rate,1)} per hour`:" "}</i></div></div>
     <div class="drow"><span>Tier</span><span>${t?esc(t.n)+" · "+t.boost+"×":"—"}</span></div>
-    <div class="drow"><span>Holding</span><span>${short(S.bal)} $MIND</span></div>
+    <div class="drow"><span>Holding</span><span>${short(S.bal)} $VIBE</span></div>
     <div class="drow"><span>Next tier</span><span>${next?esc(next.n)+" at "+short(next.min):"Top tier"}</span></div>
     <div class="drow"><span>Next drip</span><span>${S.wallet?nextLine:"—"}</span></div>
     <div class="dbtns"><button id="dHow">How it works</button>${S.wallet?`<button id="dOut">Disconnect</button>`:`<button id="dIn">Connect</button>`}</div>`;
-  $("dHow").onclick=()=>{closePops();openM("mHow")};
+  $("dHow").onclick=()=>{closePops();location.hash="how-it-works"};
   ($("dOut")||{}).onclick=()=>{closePops();disconnect()};
   ($("dIn")||{}).onclick=()=>{closePops();openM("mConnect")};
   upSend();
 }
 function renderTiers(){
-  const maxB=Math.max(...TIERS.map(t=>t.boost));
-  $("tiers").innerHTML=TIERS.map(t=>`<div><span>${esc(t.n)}</span><em style="width:${t.boost/maxB*100}%"></em><b>${short(t.min)}+ · ${t.boost}×</b></div>`).join("");
+  $("tiers").innerHTML=TIERS.slice().reverse().map(t=>'<tr><td>'+esc(t.n)+'</td><td>'+t.min.toLocaleString("en-US")+'</td><td>'+t.boost+'×</td></tr>').join("");
   $("poolTxt").textContent=fmt(POOL);
+  $("minGuide").textContent=minimum.toLocaleString("en-US");
+  $("unit").textContent=unitUsd.toLocaleString("en-US",{style:"currency",currency:"USD",minimumFractionDigits:3,maximumFractionDigits:6});
+  $("previewNote").hidden=LIVE;
+  $("cTitle").textContent=LIVE?"Connect your wallet":"Try Vibe";
+  $("cText").textContent=LIVE?"We read your $VIBE balance and you sign one message to prove the wallet is yours.":"Demo only. Wallet, credits and AI replies are simulated. No signature required.";
 }
+function routeGuide(){
+  const reading=location.hash==="#how-it-works";
+  closePops();
+  $("guide").hidden=!reading;
+  $("guide").parentElement.classList.toggle("reading",reading);
+  for(const btn of [$("howBtn"),$("chatTab")]){
+    if((btn.id==="howBtn")===reading)btn.setAttribute("aria-current","page");else btn.removeAttribute("aria-current");
+  }
+  if(reading)$("guide").scrollTop=0;
+  document.title=reading?"How it works · Vibe":"Vibe";
+}
+function showChat(){
+  if(location.hash==="#how-it-works"){location.hash="chat";routeGuide()}
+}
+$("chatTab").onclick=$("backChat").onclick=showChat;
+$("models").addEventListener("click",showChat,true);
+$("chats").addEventListener("click",showChat,true);
+addEventListener("hashchange",routeGuide);
+queueMicrotask(routeGuide);
+
 function renderAll(){renderChats();renderPick();renderWallet();renderThread()}
 
 /* ---------- popovers & modals ---------- */
@@ -207,12 +255,13 @@ const WALLETS=[
 ];
 function resetConnect(){
   $("wl").hidden=false;$("steps").hidden=true;$("wnote").hidden=true;
+  if(!LIVE){$("wl").innerHTML='<button data-w="demo">Try the demo wallet</button>';return}
   $("wl").innerHTML=WALLETS.map((w,i)=>w.get()||!LIVE
     ?`<button data-w="${i}"><i style="background:${w.c}"></i>${w.n}<small>${w.get()?"Detected":LIVE?"":"Not installed"}</small></button>`
     :`<a href="${esc(w.open())}"><i style="background:${w.c}"></i>${w.n}<small>Open in app</small></a>`).join("")
    +(LIVE?"":`<button data-w="demo"><i style="background:linear-gradient(135deg,#a3b8ff,#6af2c8)"></i>Try the demo wallet<small>No extension needed</small></button>`);
 }
-const STEPS=["Connect wallet","Sign ownership message","Read $MIND balance","Load your credits"];
+const STEPS=["Connect wallet","Sign ownership message","Read $VIBE balance","Load your credits"];
 const step=n=>$("steps").innerHTML=STEPS.map((s,i)=>`<li class="${i<n?"ok":i===n?"run":""}"><span>${i<n?"✓":""}</span>${s}</li>`).join("");
 const b64=u8=>{let s="";u8.forEach(x=>s+=String.fromCharCode(x));return btoa(s)};
 async function refreshMe(){
@@ -249,7 +298,7 @@ function upSend(){$("send").disabled=!(ta.value.trim()&&!busy)}
 ta.addEventListener("input",()=>{ta.style.height="auto";ta.style.height=Math.min(ta.scrollHeight,240)+"px";upSend()});
 ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!$("send").disabled)send()}});
 $("send").onclick=()=>send();
-function newChat(){S.cur=null;save();renderChats();renderThread();ta.focus();$("app").classList.remove("open")}
+function newChat(){showChat();S.cur=null;save();renderChats();renderThread();ta.focus();$("app").classList.remove("open")}
 
 function demoReply(t,m){
   if(m.image)return `Here's a first take on **${t.slice(0,60)}**. Ask me to change the colours, style or framing.`;
@@ -307,7 +356,7 @@ $("pickBtn").onclick=e=>{if(!$("picker").hidden){closePops();return}renderPicker
 $("credPill").onclick=()=>{if(!$("drip").hidden){closePops();return}renderWallet();openPop("drip",$("credPill"))};
 $("walletBtn").onclick=()=>S.wallet?(renderWallet(),openPop("drip",$("walletBtn"))):openM("mConnect");
 $("perk").onclick=()=>S.wallet?(renderWallet(),openPop("drip",$("perk"))):openM("mConnect");
-$("psearch").oninput=renderPicker;
+$("order").onchange=renderPicker;$("psearch").oninput=renderPicker;
 $("ptabs").onclick=e=>{const b=e.target.closest("[data-task]");if(b){S.task=b.dataset.task;renderPicker()}};
 $("plist").onclick=e=>{const b=e.target.closest("[data-model]");if(b){S.model=b.dataset.model;save();renderPick();closePops();ta.focus()}};
 $("tasks").onclick=e=>{
@@ -323,7 +372,7 @@ $("chats").onclick=e=>{
   if(o){S.cur=o.dataset.id;save();renderChats();renderThread();$("app").classList.remove("open")}
 };
 $("newChat").onclick=newChat;
-$("howBtn").onclick=()=>openM("mHow");
+$("howBtn").onclick=()=>location.hash="how-it-works";
 $("boardBtn").onclick=()=>openM("mBoard");
 const mob=()=>matchMedia("(max-width:860px)").matches;
 $("collapse").onclick=()=>$("app").classList.add("collapsed");
@@ -346,8 +395,8 @@ renderTiers();renderAll();
   try{
     const r=await fetch("/api/config");if(!r.ok)throw 0;
     const cfg=await r.json();if(!cfg.live)throw 0;
-    LIVE=true;TIERS=cfg.tiers;POOL=cfg.poolPerHour;
-    if(cfg.models?.length)MODELS=cfg.models;
+    LIVE=true;TIERS=cfg.tiers;POOL=cfg.poolPerHour;minimum=cfg.minHold||minimum;unitUsd=cfg.creditUsd||unitUsd;
+    if(cfg.models?.length)MODELS=decorate(cfg.models);
     if(!MODELS.some(m=>m.key===S.model))S.model=MODELS[0].key;
     if(S.demo)Object.assign(S,{wallet:null,token:null,bal:0,credits:0,rate:0,demo:false});
     renderTiers();renderAll();refreshMe();
