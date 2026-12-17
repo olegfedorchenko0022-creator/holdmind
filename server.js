@@ -1,4 +1,4 @@
-// Holdmind server: wallet sign-in, hourly holder snapshot, AI credits, chat proxy.
+// Vibe server: wallet sign-in, hourly holder snapshot, AI credits, chat proxy.
 import express from "express";
 import pg from "pg";
 import nacl from "tweetnacl";
@@ -35,7 +35,7 @@ const TIERS = [
 ];
 const tierOf = b => TIERS.find(t => b >= t.min) || null;
 const TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGqPFXCWuBvf9AXxF5ZYjU", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
-const SYSTEM = "You are a helpful assistant inside Holdmind, a chat app for $MIND token holders. Be direct and clear. Use Markdown for structure and code. Never give financial advice or price predictions about any token.";
+const SYSTEM = "You are a helpful assistant inside Vibe, a chat app for $VIBE token holders. Be direct and clear. Use Markdown for structure and code. Never give financial advice or price predictions about any token.";
 
 // Model slots. For each, the newest matching model in the OpenRouter catalog is used, so the list stays current by itself.
 // Force a specific one with an env var, e.g. MODEL_CLAUDE=anthropic/claude-sonnet-5.5 ; hide one with DISABLE_MODELS=llama,mistral
@@ -68,7 +68,7 @@ async function loadModels() {
         && (!!s.image === (m.architecture?.output_modalities || []).includes("image")));
     const m = cands.sort((a, b) => (b.created || 0) - (a.created || 0))[0];
     if (!m) { console.warn(`model slot "${s.key}": nothing found, hidden`); continue; }
-    next[s.key] = { ...s, id: m.id, pIn: Number(m.pricing?.prompt || 0), pOut: Number(m.pricing?.completion || 0) };
+    next[s.key] = { ...s, id: m.id, label: String(m.name || "").replace(/^[^:]+:\s*/, ""), time: m.created || 0, pIn: Number(m.pricing?.prompt || 0), pOut: Number(m.pricing?.completion || 0) };
   }
   if (Object.keys(next).length) MODELS = next;
   console.log("models:", Object.values(MODELS).map(m => `${m.key}=${m.id}`).join(", "));
@@ -205,14 +205,14 @@ app.get("/api/config", wrap(async (req, res) => {
     poolPerHour: C.poolUsdPerHour / CREDIT_USD, tiers: TIERS.map(({ n, min, boost }) => ({ n, min, boost })),
     nextSnapshot: last ? last + 3600e3 : Date.now() + 300e3,
     models: C.openrouterKey ? Object.values(MODELS).map(m => ({ key: m.key, name: m.name, brand: m.brand, desc: m.desc,
-      tasks: m.tasks, image: !!m.image, level: level(m), id: m.id })) : [],
+      tasks: m.tasks, image: !!m.image, level: level(m), id: m.id, label: m.label, time: m.time })) : [],
   });
 }));
 
 app.get("/api/nonce", wrap(async (req, res) => {
   const wallet = req.query.wallet;
   if (!isWallet(wallet)) return res.status(400).json({ error: "Bad wallet address" });
-  const message = `Sign in to Holdmind\n\nWallet: ${wallet}\nNonce: ${crypto.randomBytes(16).toString("hex")}\n\nThis only proves you own this wallet. It costs nothing and moves no funds.`;
+  const message = `Sign in to Vibe\n\nWallet: ${wallet}\nNonce: ${crypto.randomBytes(16).toString("hex")}\n\nThis only proves you own this wallet. It costs nothing and moves no funds.`;
   await db.query("insert into nonces(wallet,message) values($1,$2) on conflict(wallet) do update set message=excluded.message, created_at=now()", [wallet, message]);
   res.json({ message });
 }));
@@ -262,7 +262,7 @@ async function callModel(m, messages, wallet) {
   const r = await fetch(`${OR_BASE}/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${C.openrouterKey}`,
-      ...(C.siteUrl ? { "HTTP-Referer": C.siteUrl } : {}), "X-Title": "Holdmind" },
+      ...(C.siteUrl ? { "HTTP-Referer": C.siteUrl } : {}), "X-Title": "Vibe" },
     body: JSON.stringify(body) });
   const j = await r.json();
   if (!r.ok || j.error) throw new Error(j.error?.message || `OpenRouter ${r.status}`);
@@ -299,7 +299,7 @@ app.post("/api/chat", wrap(async (req, res) => {
   const reserveUsd = (chars / 3) * m.pIn + C.maxOut * m.pOut + (m.image ? C.imageReserveUsd : 0);
   const reserve = reserveUsd / CREDIT_USD;
   const held = await db.query("update holders set credits=credits-$1 where wallet=$2 and credits>=$1 returning credits", [reserve, wallet]);
-  if (!held.rowCount) return res.status(402).json({ error: `Not enough credits for ${m.name} (needs up to ${reserve.toFixed(0)}). Pick a cheaper model or hold more $MIND.` });
+  if (!held.rowCount) return res.status(402).json({ error: `Not enough credits for ${m.name} (needs up to ${reserve.toFixed(0)}). Pick a cheaper model or hold more $VIBE.` });
 
   let out;
   try { out = await callModel(m, msgs, wallet); }
@@ -321,7 +321,7 @@ app.post("/api/admin/snapshot", wrap(async (req, res) => {
 }));
 
 app.listen(C.port, () => {
-  console.log(`Holdmind on :${C.port} · mint ${C.mint || "(not set, test balances only)"} · AI ${C.openrouterKey ? "on" : "OFF: set OPENROUTER_API_KEY"}`);
+  console.log(`Vibe on :${C.port} · mint ${C.mint || "(not set, test balances only)"} · AI ${C.openrouterKey ? "on" : "OFF: set OPENROUTER_API_KEY"}`);
   loadModels().catch(e => console.error("model list failed:", e.message));
   setInterval(() => loadModels().catch(e => console.error("model list failed:", e.message)), 6 * 3600e3);
   maybeSnapshot();
