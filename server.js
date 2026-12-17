@@ -14,7 +14,7 @@ const C = {
   port: num("PORT", 3000),
   mint: (env.MINT_ADDRESS || "").trim(),
   rpc: env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com",
-  poolUsdPerHour: num("POOL_USD_PER_HOUR", 1),   // how many dollars of AI you hand out per hour
+  dripPct: num("DRIP_PERCENT_PER_HOUR", 1) / 100, // share of the fee pool released to holders every hour
   dailyCapUsd: num("DAILY_CAP_USD", 20),         // hard stop for all chat spending per day
   minHold: num("MIN_HOLD", 500000),
   exclude: new Set((env.EXCLUDE_WALLETS || "").split(",").map(s => s.trim()).filter(Boolean)),
@@ -28,12 +28,7 @@ const C = {
   adminKey: env.ADMIN_KEY || "",
 };
 const CREDIT_USD = 0.001; // 1 credit = $0.001 of API cost
-const TIERS = [
-  { n: "Gold", min: 10e6, boost: 1.5 },
-  { n: "Silver", min: 3e6, boost: 1.25 },
-  { n: "Bronze", min: C.minHold, boost: 1 },
-];
-const tierOf = b => TIERS.find(t => b >= t.min) || null;
+const eligible = b => b >= C.minHold;
 const TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGqPFXCWuBvf9AXxF5ZYjU", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
 const SYSTEM = "You are a helpful assistant inside Vibe, a chat app for $VIBE token holders. Be direct and clear. Use Markdown for structure and code. Never give financial advice or price predictions about any token.";
 
@@ -84,13 +79,14 @@ const db = new pg.Pool({
 await db.query(`
 create table if not exists holders(
   wallet text primary key, balance double precision not null default 0,
-  credits double precision not null default 0, rate double precision not null default 0,
+  credits double precision not null default 0, rate double precision not null default 0, share double precision not null default 0,
   updated_at timestamptz not null default now());
 create table if not exists nonces(wallet text primary key, message text not null, created_at timestamptz not null default now());
 create table if not exists sessions(token text primary key, wallet text not null, expires_at timestamptz not null);
 create table if not exists usage(id serial primary key, wallet text not null, model text not null,
   cost_usd double precision not null, at timestamptz not null default now());
 create table if not exists meta(k text primary key, v text not null);
+alter table holders add column if not exists share double precision not null default 0;
 `);
 
 const getMeta = async k => (await db.query("select v from meta where k=$1", [k])).rows[0]?.v;
@@ -137,8 +133,11 @@ async function liveBalance(wallet) {
 }
 
 // ---------- Hourly drip ----------
-// A wallet earns for an hour only on the smaller of its balance at the start and the end of that hour,
+// Fee pool: the dollars you add with /api/admin/fund. Every hour DRIP_PERCENT_PER_HOUR of what is left
+// is split between holders strictly by balance (2% of eligible tokens = 2% of the drip).
+// A wallet counts the smaller of its balance at the start and the end of the hour,
 // so buying right before a snapshot and selling right after earns nothing.
+const getPool = async () => Number(await getMeta("pool_usd") || 0);
 let snapshotRunning = false;
 async function snapshot() {
   if (snapshotRunning) return { skipped: true };
@@ -147,31 +146,34 @@ async function snapshot() {
     const now = await fetchAllHolders();
     const prev = new Map((await db.query("select wallet,balance from holders")).rows.map(r => [r.wallet, r.balance]));
     const wallets = new Set([...prev.keys()]);
-    for (const [w, b] of now) if (b >= C.minHold) wallets.add(w);
+    for (const [w, b] of now) if (eligible(b)) wallets.add(w);
 
-    const weights = new Map(); let total = 0;
+    const held = new Map(); let total = 0;
     for (const w of wallets) {
       if (C.exclude.has(w)) continue;
-      const held = Math.min(now.get(w) || 0, prev.get(w) || 0);
-      const t = tierOf(held);
-      if (!t) continue;
-      const wt = held * t.boost; weights.set(w, wt); total += wt;
+      const h = Math.min(now.get(w) || 0, prev.get(w) || 0);
+      if (!eligible(h)) continue;
+      held.set(w, h); total += h;
     }
-    const pool = C.poolUsdPerHour / CREDIT_USD;
-    const ws = [], bs = [], add = [];
+    const poolBefore = await getPool();
+    const dripUsd = total ? poolBefore * C.dripPct : 0;
+    const dripCredits = dripUsd / CREDIT_USD;
+    const ws = [], bs = [], add = [], sh = [];
     for (const w of wallets) {
-      ws.push(w); bs.push(now.get(w) || 0);
-      add.push(total ? pool * (weights.get(w) || 0) / total : 0);
+      const share = total ? (held.get(w) || 0) / total : 0;
+      ws.push(w); bs.push(now.get(w) || 0); add.push(dripCredits * share); sh.push(share);
     }
     await db.query(`
-      insert into holders(wallet,balance,credits,rate,updated_at)
-      select w,b,a,a,now() from unnest($1::text[],$2::float8[],$3::float8[]) as t(w,b,a)
+      insert into holders(wallet,balance,credits,rate,share,updated_at)
+      select w,b,a,a,s,now() from unnest($1::text[],$2::float8[],$3::float8[],$4::float8[]) as t(w,b,a,s)
       on conflict(wallet) do update set balance=excluded.balance, credits=holders.credits+excluded.credits,
-        rate=excluded.rate, updated_at=now()`, [ws, bs, add]);
+        rate=excluded.rate, share=excluded.share, updated_at=now()`, [ws, bs, add, sh]);
+    await setMeta("pool_usd", poolBefore - dripUsd);
+    await setMeta("last_drip_usd", dripUsd);
     await setMeta("last_snapshot", Date.now());
-    await setMeta("eligible", weights.size);
-    console.log(`snapshot: ${now.size} holders seen, ${weights.size} earning, ${total ? pool : 0} credits handed out`);
-    return { seen: now.size, earning: weights.size, pool };
+    await setMeta("eligible", held.size);
+    console.log(`snapshot: ${now.size} holders seen, ${held.size} earning, $${dripUsd.toFixed(4)} dripped (${dripCredits.toFixed(1)} credits), pool left $${(poolBefore - dripUsd).toFixed(2)}`);
+    return { seen: now.size, earning: held.size, droppedUsd: dripUsd, credits: dripCredits, poolLeftUsd: poolBefore - dripUsd };
   } finally { snapshotRunning = false; }
 }
 async function maybeSnapshot() {
@@ -202,7 +204,8 @@ app.get("/api/config", wrap(async (req, res) => {
   const last = Number(await getMeta("last_snapshot") || 0);
   res.json({
     live: true, mint: C.mint, minHold: C.minHold, creditUsd: CREDIT_USD,
-    poolPerHour: C.poolUsdPerHour / CREDIT_USD, tiers: TIERS.map(({ n, min, boost }) => ({ n, min, boost })),
+    poolUsd: await getPool(), dripPct: C.dripPct, poolPerHour: (await getPool()) * C.dripPct / CREDIT_USD,
+    lastDripUsd: Number(await getMeta("last_drip_usd") || 0),
     nextSnapshot: last ? last + 3600e3 : Date.now() + 300e3,
     models: C.openrouterKey ? Object.values(MODELS).map(m => ({ key: m.key, name: m.name, brand: m.brand, desc: m.desc,
       tasks: m.tasks, image: !!m.image, level: level(m), id: m.id, label: m.label, time: m.time })) : [],
@@ -234,12 +237,11 @@ app.post("/api/verify", wrap(async (req, res) => {
 app.get("/api/me", wrap(async (req, res) => {
   const wallet = await auth(req);
   if (!wallet) return res.status(401).json({ error: "Not signed in" });
-  const h = (await db.query("select balance,credits,rate from holders where wallet=$1", [wallet])).rows[0] || { balance: 0, credits: 0, rate: 0 };
+  const h = (await db.query("select balance,credits,rate,share from holders where wallet=$1", [wallet])).rows[0] || { balance: 0, credits: 0, rate: 0, share: 0 };
   let balance = h.balance;
   try { balance = await liveBalance(wallet); } catch (e) { console.error("balance:", e.message); }
-  const t = tierOf(balance);
   const last = Number(await getMeta("last_snapshot") || 0);
-  res.json({ wallet, balance, tier: t?.n || null, credits: h.credits, ratePerHour: h.rate,
+  res.json({ wallet, balance, eligible: eligible(balance), share: h.share, credits: h.credits, ratePerHour: h.rate,
     nextSnapshot: last ? last + 3600e3 : Date.now() + 300e3 });
 }));
 
@@ -312,6 +314,26 @@ app.post("/api/chat", wrap(async (req, res) => {
   const after = await db.query("update holders set credits=credits+$1 where wallet=$2 returning credits", [reserve - spent, wallet]);
   await db.query("insert into usage(wallet,model,cost_usd) values($1,$2,$3)", [wallet, m.id, out.usd]);
   res.json({ reply: out.text, images: out.images, spent, credits: after.rows[0].credits });
+}));
+
+// Add fee money to the pool after topping up OpenRouter: POST /api/admin/fund?key=YOUR_ADMIN_KEY&usd=300
+app.post("/api/admin/fund", wrap(async (req, res) => {
+  if (!C.adminKey || req.query.key !== C.adminKey) return res.status(403).json({ error: "Forbidden" });
+  const usd = Number(req.query.usd);
+  if (!Number.isFinite(usd) || usd === 0 || Math.abs(usd) > 1e6) return res.status(400).json({ error: "Give usd, e.g. &usd=300 (negative to remove)" });
+  const pool = Math.max(0, (await getPool()) + usd);
+  await setMeta("pool_usd", pool);
+  console.log(`pool: ${usd > 0 ? "added" : "removed"} $${Math.abs(usd)}, now $${pool.toFixed(2)}`);
+  res.json({ poolUsd: pool, nextDripUsd: pool * C.dripPct });
+}));
+// Pool status: GET /api/admin/status?key=YOUR_ADMIN_KEY
+app.get("/api/admin/status", wrap(async (req, res) => {
+  if (!C.adminKey || req.query.key !== C.adminKey) return res.status(403).json({ error: "Forbidden" });
+  const owed = (await db.query("select coalesce(sum(credits),0) c from holders")).rows[0].c * CREDIT_USD;
+  const spentToday = (await db.query("select coalesce(sum(cost_usd),0) s from usage where at>date_trunc('day',now())")).rows[0].s;
+  res.json({ poolUsd: await getPool(), dripPercentPerHour: C.dripPct * 100, nextDripUsd: (await getPool()) * C.dripPct,
+    holdersCreditsUsd: owed, spentTodayUsd: spentToday, lastDripUsd: Number(await getMeta("last_drip_usd") || 0),
+    earningWallets: Number(await getMeta("eligible") || 0) });
 }));
 
 // Manual snapshot for testing: /api/admin/snapshot?key=YOUR_ADMIN_KEY
