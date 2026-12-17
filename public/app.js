@@ -46,7 +46,7 @@ const CHIPS=[
   ["image","Create image","image","Describe the image you want…","M4 5h16v14H4zM4 15l4-4 5 5M14 13l2-2 4 4"],
   ["fast","Quick answer","gemini-flash","Ask a quick question…","M13 3L5 14h6l-1 7 8-11h-6z"],
 ];
-let POOL=3000,poolUsd=300,dripPct=0.01,minimum=500000,unitUsd=0.001;
+let POOL=30000,poolUsd=300,dripPct=0.1,intervalMin=10,minimum=500000,unitUsd=0.001;
 const DEMO_ELIGIBLE=620e6;
 const SAMPLE_BOARD=[["7xKp…9fQa",41.2e6],["Gm3t…Lw2e",28.9e6],["9QbV…r7Cd",19.4e6],["F2aa…x1Mz",12.7e6],["Dw8n…kP4s",8.1e6],["4hTe…Ue6j",5.6e6],["Bq1Z…oY0v",3.3e6],["Rk5c…3nHf",1.2e6]];
 
@@ -56,7 +56,8 @@ const short=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?1:2).replace(/\.?0+$/,"")+"M":n>=1e
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const isHolder=b=>b>=minimum;
-const demoRate=b=>isHolder(b)?POOL*b/DEMO_ELIGIBLE:0;
+const demoRate=b=>isHolder(b)?POOL*b/DEMO_ELIGIBLE*60/intervalMin:0; // credits per hour
+const ivlTxt=()=>intervalMin%60===0?(intervalMin===60?"hour":intervalMin/60+" hours"):intervalMin+" minutes";
 const pctTxt=x=>!x?"0%":x>=.1?(x*100).toFixed(1)+"%":x>=.001?(x*100).toFixed(2)+"%":(x*100).toFixed(4)+"%";
 const usd=x=>"$"+Number(x).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const modelOf=k=>MODELS.find(m=>m.key===k)||MODELS[0];
@@ -117,8 +118,8 @@ function renderHome(){
   $("lineup").innerHTML=row+row;
   const h=new Date().getHours(),part=h<5?"night":h<12?"morning":h<18?"afternoon":"evening";
   $("greet").innerHTML=S.wallet?`Good ${part}, holder.`:`What’s the vibe?`;
-  $("lead").textContent=S.wallet?(S.credits>0?`You have ${fmt(S.credits,1)} credits. Pick a model and ask anything.`:`Your wallet is connected. Credits arrive after you've held $VIBE through a full hour.`)
-    :LIVE?"No subscription. Connect a wallet that holds $VIBE and credits drip in every hour from trading fees. Spend them on any model below."
+  $("lead").textContent=S.wallet?(S.credits>0?`You have ${fmt(S.credits,1)} credits. Pick a model and ask anything.`:`Your wallet is connected. Credits arrive after you've held $VIBE through a full payout window.`)
+    :LIVE?"No subscription. Connect a wallet that holds $VIBE and credits drip in every "+ivlTxt()+" from trading fees. Spend them on any model below."
     :"Interactive demo · Wallet, credits and AI replies are simulated.";
 }
 function renderThread(){
@@ -177,12 +178,12 @@ function renderWallet(){
   $("perk").innerHTML=S.wallet
     ?`<div class="r">${ring(pct).replace('width="64" height="64"','width="44" height="44"')}<div><small>${ok?(S.share?pctTxt(S.share)+" of each drip":"Holder"):"Below minimum"}</small><strong>${fmt(S.credits,1)}</strong></div></div>`
     :`<div class="r"><svg width="44" height="44" viewBox="0 0 32 32"><path d="M16 2c6 8 10 12.6 10 17.4a10 10 0 0 1-20 0C6 14.6 10 10 16 2z" fill="url(#lg)" opacity=".9"/></svg><div><small>Holder perks</small><span style="font-size:14px">Connect to start earning</span></div></div>`;
-  const nextLine=LIVE?(S.rate>0?`in ${mins(S.next)} min`:"after a full hour held"):"every hour";
+  const nextLine=LIVE?(S.rate>0?`in ${mins(S.next)} min`:"after a full window held"):"every "+ivlTxt();
   $("drip").innerHTML=`<div class="dh">${ring(pct)}<div><small>Your AI credits</small><strong>${fmt(S.credits,2)}</strong><i>${S.rate?`+${fmt(S.rate,1)} per hour`:" "}</i></div></div>
     <div class="drow"><span>Holding</span><span>${short(S.bal)} $VIBE</span></div>
     <div class="drow"><span>Your share</span><span>${S.wallet?(ok?pctTxt(S.share):"below "+short(minimum)):"—"}</span></div>
     <div class="drow"><span>Fee pool</span><span>${usd(poolUsd)}</span></div>
-    <div class="drow"><span>Next drip</span><span>${fmt(POOL)} credits</span></div>
+    <div class="drow"><span>Next drip</span><span>${fmt(POOL)} credits / ${intervalMin} min</span></div>
     <div class="drow"><span>Next payout</span><span>${S.wallet?nextLine:"—"}</span></div>
     <div class="dbtns"><button id="dHow">How it works</button>${S.wallet?`<button id="dOut">Disconnect</button>`:`<button id="dIn">Connect</button>`}</div>`;
   $("dHow").onclick=()=>{closePops();location.hash="how-it-works"};
@@ -191,7 +192,15 @@ function renderWallet(){
   upSend();
 }
 function renderTiers(){
-  $("poolTxt").textContent=(dripPct*100).toLocaleString("en-US",{maximumFractionDigits:2})+"%";
+  const pc=(dripPct*100).toLocaleString("en-US",{maximumFractionDigits:2})+"%";
+  $("poolTxt").textContent=pc;
+  document.querySelectorAll(".ivl").forEach(e=>e.textContent=ivlTxt());
+  document.querySelectorAll(".ivlw").forEach(e=>e.textContent=intervalMin===60?"hourly":intervalMin%60===0?intervalMin/60+"-hour":intervalMin+"-minute");
+  $("ivlStat").textContent=intervalMin%60===0?intervalMin/60+" h":intervalMin+" min";
+  const exPool=300,exDrip=exPool*dripPct,exCred=exDrip/unitUsd;
+  $("mathEx").innerHTML=`<b>Example</b> The pool holds ${usd(exPool)}, so this payout releases ${usd(exDrip)} (${pc}), or ${fmt(exCred)} credits. Eligible holders own 50,000,000 $VIBE in total. You hold 1,000,000, which is 2%, so you get ${fmt(exCred*.02)} credits. At the next payout the pool holds ${usd(exPool-exDrip)} and releases ${usd((exPool-exDrip)*dripPct)}.`;
+  $("mathHead").textContent=`Credits from a ${fmt(exCred)}-credit payout`;
+  $("mathRows").innerHTML=[.005,.02,.1].map(x=>`<tr><td>${pctTxt(x)}</td><td>${fmt(exCred*x)}</td></tr>`).join("");
   $("poolUsdTxt").textContent=usd(poolUsd);
   $("dripPctTxt").textContent=$("dripPctTxt2").textContent=(dripPct*100).toLocaleString("en-US",{maximumFractionDigits:2})+"%";
   $("minGuide").textContent=minimum.toLocaleString("en-US");
@@ -262,7 +271,7 @@ async function renderBoard(){
   if(LIVE){
     $("lbNote").hidden=true;$("lbBody").innerHTML=`<tr><td colspan="4">Loading…</td></tr>`;
     try{rows=(await api("/api/top")).map(r=>[r.wallet,r.balance,0,r.perDay])}catch(e){$("lbBody").innerHTML=`<tr><td colspan="4">${esc(e.message)}</td></tr>`;return}
-    if(!rows.length){$("lbBody").innerHTML=`<tr><td colspan="4">No holders yet. The first snapshot runs within the hour.</td></tr>`;return}
+    if(!rows.length){$("lbBody").innerHTML=`<tr><td colspan="4">No holders yet. The first payout runs within a few minutes.</td></tr>`;return}
   }else{
     rows=SAMPLE_BOARD.map(r=>[r[0],r[1],0,demoRate(r[1])*24]);
     if(S.wallet)rows.push([S.wallet.slice(0,4)+"…"+S.wallet.slice(-4),S.bal,1,demoRate(S.bal)*24]);
@@ -421,7 +430,7 @@ renderTiers();renderAll();
   try{
     const r=await fetch("/api/config");if(!r.ok)throw 0;
     const cfg=await r.json();if(!cfg.live)throw 0;
-    LIVE=true;POOL=cfg.poolPerHour||0;poolUsd=cfg.poolUsd||0;dripPct=cfg.dripPct||dripPct;minimum=cfg.minHold||minimum;unitUsd=cfg.creditUsd||unitUsd;
+    LIVE=true;POOL=cfg.poolPerHour||0;poolUsd=cfg.poolUsd||0;dripPct=cfg.dripPct||dripPct;intervalMin=cfg.intervalMin||intervalMin;minimum=cfg.minHold||minimum;unitUsd=cfg.creditUsd||unitUsd;
     if(cfg.models?.length)MODELS=decorate(cfg.models);
     if(!MODELS.some(m=>m.key===S.model))S.model=MODELS[0].key;
     if(S.demo)Object.assign(S,{wallet:null,token:null,bal:0,credits:0,rate:0,demo:false});
