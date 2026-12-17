@@ -61,7 +61,10 @@ const pctTxt=x=>!x?"0%":x>=.1?(x*100).toFixed(1)+"%":x>=.001?(x*100).toFixed(2)+
 const usd=x=>"$"+Number(x).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const modelOf=k=>MODELS.find(m=>m.key===k)||MODELS[0];
 const tile=(m,cls="tile")=>{const [bg,fg,l,f]=BRAND[m.brand]||["#333","#fff","?",""];const file=LOGO_OVERRIDE[m.key]||f;
-  return `<span class="${cls}" style="background:${bg};color:${fg}">${l}${file&&LIVE?`<img src="logos/${file}.svg" alt="" onerror="if(!this.dataset.p){this.dataset.p=1;this.src='logos/${file}.png'}else this.remove()">`:""}</span>`};
+  return `<span class="${cls}" style="background:${bg};color:${fg}">${l}${file&&LIVE?`${logoImg(file)}`:""}</span>`};
+/* tries name.svg, name.png, then name.svg.svg / name.png.png (Windows sometimes doubles the extension) */
+const logoImg=f=>`<img src="logos/${f}.svg" alt="" data-f="${f}" onerror="logoNext(this)">`;
+window.logoNext=img=>{const ext=[".png",".svg.svg",".png.png"],i=+(img.dataset.i||0);if(i<ext.length){img.dataset.i=i+1;img.src="logos/"+img.dataset.f+ext[i]}else img.remove()};
 const uid=()=>Math.random().toString(36).slice(2,10);
 let LIVE=false;
 
@@ -275,7 +278,7 @@ const WALLETS=[
   {n:"Backpack",f:"backpack",c:"linear-gradient(135deg,#ff6b6b,#e33e3f)",get:()=>window.backpack,open:()=>"https://backpack.app/download"},
 ];
 /* Wallet logos: put phantom / solflare / backpack (.svg or .png) in public/logos/ */
-const wIcon=w=>`<i style="background:${w.c}"><img src="logos/${w.f}.svg" alt="" onerror="if(!this.dataset.p){this.dataset.p=1;this.src='logos/${w.f}.png'}else this.remove()"></i>`;
+const wIcon=w=>`<i style="background:${w.c}">${logoImg(w.f)}</i>`;
 function resetConnect(){
   $("wl").hidden=false;$("steps").hidden=true;$("wnote").hidden=true;
   if(!LIVE){$("wl").innerHTML='<button data-w="demo">Try the demo wallet</button>';return}
