@@ -1,0 +1,139 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Holdmind: инструкция</title>
+<style>body{max-width:760px;margin:40px auto;padding:0 20px;font:17px/1.6 system-ui,sans-serif;color:#1a1a1f;background:#fff}h1{font-size:34px;line-height:1.1}h2{margin-top:40px;border-top:1px solid #e3e3e8;padding-top:24px}pre{background:#f3f3f6;padding:14px;border-radius:10px;overflow-x:auto;font-size:14px}code{background:#f3f3f6;padding:1px 5px;border-radius:5px;font-size:.9em}pre code{padding:0}li{margin:4px 0}</style></head><body><h1>Holdmind: как запустить, шаг за шагом</h1>
+<h2>Что получится в итоге</h2>
+<p>Сайт на своём адресе. Холдер подключает Phantom, подписывает сообщение (бесплатно, без транзакции), сервер видит его баланс $MIND. Каждый час сервер делает «снимок» всех холдеров и делит между ними кредиты. Кредитами платят за настоящие ответы GPT и Claude прямо в чате.</p>
+<h2>Что понадобится и сколько стоит</h2>
+<ul>
+<li>GitHub: бесплатно (хранит код).</li>
+<li>Railway: около $5 в месяц (сервер и база данных).</li>
+<li>Helius: бесплатный тариф (доступ к блокчейну Solana).</li>
+<li>OpenRouter: пополнение от $10 (это «топливо» для чата: один ключ на все нейронки). Можно платить криптой.</li>
+<li>Домен (необязательно): около $10 в год.</li>
+</ul>
+<h2>Шаг 1. Ключ OpenRouter (все нейронки одним ключом)</h2>
+<p>OpenRouter — сервис, через который один ключ даёт доступ ко всем моделям на сайте: ChatGPT, Claude, Gemini, Grok, Perplexity, DeepSeek, Kimi, Qwen, Llama, Mistral и генерации картинок. Цены моделей те же, что у самих компаний, комиссия берётся только при пополнении.</p>
+<ol>
+<li>Зайди на openrouter.ai и зарегистрируйся.</li>
+<li>Справа сверху меню → <strong>Credits</strong> → <strong>Add credits</strong>. Пополни на $10. Можно картой или криптой.</li>
+<li>Меню → <strong>Keys</strong> → <strong>Create key</strong>. Название: <code>holdmind</code>. В поле <strong>Credit limit</strong> поставь лимит, например $50: больше этой суммы ключ не потратит никогда.</li>
+<li>Скопируй ключ (начинается с <code>sk-or-</code>) и сохрани в Блокнот строкой:
+   <code>OPENROUTER_API_KEY=sk-or-...</code></li>
+</ol>
+<p>Ключи OpenAI и Anthropic больше не нужны. Если уже создал, их можно удалить в их кабинетах (раздел API keys), чтобы не валялись.</p>
+<p>Никому не показывай ключ и не вставляй его в сайт. Он нужен только в настройках Railway.</p>
+<h2>Шаг 2. Доступ к блокчейну (Helius)</h2>
+<ol>
+<li>Зайди на dashboard.helius.dev и зарегистрируйся.</li>
+<li>На главной странице будет RPC URL для Mainnet вида <code>https://mainnet.helius-rpc.com/?api-key=...</code>. Скопируй его.</li>
+</ol>
+<p>Зачем: бесплатный публичный адрес Solana не даёт получить список всех холдеров токена, а Helius даёт.</p>
+<h2>Шаг 3. Загрузить код на GitHub</h2>
+<ol>
+<li>Распакуй архив Holdmind.zip. Внутри папка <code>holdmind</code>.</li>
+<li>Зарегистрируйся на github.com.</li>
+<li>Справа сверху «+» → New repository. Имя <code>holdmind</code>, выбери <strong>Private</strong> → Create repository.</li>
+<li>На странице репозитория нажми «uploading an existing file».</li>
+<li>Открой папку <code>holdmind</code> и перетащи в окно браузера всё её содержимое: папку <code>public</code>, <code>server.js</code>, <code>package.json</code>, <code>package-lock.json</code>, <code>README.md</code>, <code>.env.example</code>. Если файлы с точкой в начале не видны, ничего страшного: они не обязательны.</li>
+<li>Внизу нажми Commit changes.</li>
+</ol>
+<p>Проверь: в репозитории должна быть папка <code>public</code>, а в ней <code>index.html</code> и <code>app.js</code>.</p>
+<h2>Шаг 4. Запустить сервер на Railway</h2>
+<ol>
+<li>Зайди на railway.com → Login with GitHub. Разреши Railway доступ к репозиторию <code>holdmind</code>.</li>
+<li>New Project → Deploy from GitHub repo → выбери <code>holdmind</code>. Railway сам поймёт, что это Node.js, и начнёт сборку. Первая сборка упадёт с ошибкой <code>DATABASE_URL is missing</code>. Так и должно быть, дальше это исправим.</li>
+<li>В проекте нажми «+ Create» (или New) → Database → Add PostgreSQL. Появится второй блок Postgres.</li>
+<li>Кликни на блок <code>holdmind</code> → вкладка <strong>Variables</strong> → Raw Editor и вставь (подставь свои значения):</li>
+</ol>
+<pre><code>DATABASE_URL=${{Postgres.DATABASE_URL}}
+SOLANA_RPC_URL=https://mainnet.helius-rpc.com/?api-key=ТВОЙ_КЛЮЧ
+OPENROUTER_API_KEY=sk-or-...
+ADMIN_KEY=придумай-длинный-пароль-из-букв-и-цифр
+POOL_USD_PER_HOUR=0.5
+DAILY_CAP_USD=10
+MIN_HOLD=500000
+TEST_BALANCES=АДРЕС_ТВОЕГО_PHANTOM:5000000
+</code></pre>
+<ol>
+<li>Нажми Update Variables / Deploy. Railway перезапустит сервер.</li>
+<li>Вкладка <strong>Settings</strong> → Networking → Generate Domain. Получишь адрес вида <code>holdmind-production.up.railway.app</code>. Это твой сайт.</li>
+<li>Вкладка <strong>Deployments</strong> → View logs. Там должны быть строки:</li>
+<li><code>Holdmind on :8080 · mint (not set, test balances only) · AI on</code></li>
+<li><code>models: gpt=openai/..., claude=anthropic/..., ...</code> — список моделей, которые сервер нашёл.
+   Это значит, что всё запустилось.</li>
+</ol>
+<p>Что значат настройки:
+- <code>POOL_USD_PER_HOUR</code>: сколько долларов ИИ раздаётся холдерам в час. 0.5 = $12 в сутки. 1 кредит = $0.001, то есть 0.5 = 500 кредитов в час на всех.
+- <code>DAILY_CAP_USD</code>: аварийный тормоз. Если за сутки (по UTC) на чат потратили столько долларов, чат выключается до полуночи.
+- <code>MIN_HOLD</code>: сколько $MIND надо держать, чтобы получать кредиты.
+- <code>TEST_BALANCES</code>: пока монеты нет, сервер «делает вид», что на твоём кошельке 5M $MIND. Нужно только для теста.</p>
+<h2>Шаг 5. Проверить, что всё работает (до запуска монеты)</h2>
+<ol>
+<li>Открой свой адрес на Railway в Chrome, где установлен Phantom.</li>
+<li>Connect wallet → Phantom → подтверди подключение и подпиши сообщение.</li>
+<li>Слева появится твой кошелёк, 5M $MIND, уровень Silver, кредиты 0.</li>
+<li>Кредиты начисляются раз в час, и только тем, кто держал токены весь час. Чтобы не ждать, запусти снимок вручную два раза: нажми F12 → вкладка Console → вставь строку (со своим ADMIN_KEY) и нажми Enter, потом ещё раз:</li>
+</ol>
+<pre><code>fetch('/api/admin/snapshot?key=ТВОЙ_ADMIN_KEY',{method:'POST'}).then(r=&gt;r.json()).then(console.log)
+</code></pre>
+<ol>
+<li>Обнови страницу: появятся кредиты.</li>
+<li>Внизу поля ввода нажми на название модели и выбери любую: ChatGPT, Claude, Gemini, Grok и т. д. Напиши что-нибудь. Должен прийти настоящий ответ, а под ним будет написано, сколько кредитов он стоил. Проверь и картинку: выбери <strong>Nano Banana</strong> (или кнопку «Create image») и опиши картинку.</li>
+</ol>
+<p>На телефоне: Phantom не работает в обычном Safari или Chrome. Открой сайт через встроенный браузер Phantom (иконка компаса в приложении). На сайте для этого есть кнопка «Open in app».</p>
+<h2>Шаг 6. Запуск монеты</h2>
+<ol>
+<li>Создай токен (например, на pump.fun). Скопируй адрес контракта (CA, mint).</li>
+<li>Railway → Variables:</li>
+<li><code>MINT_ADDRESS</code> = адрес контракта;</li>
+<li>удали <code>TEST_BALANCES</code>.</li>
+<li>Исключи технические кошельки, иначе кредиты уйдут им. Открой токен на solscan.io → вкладка Holders. Скопируй адреса:</li>
+<li>пула или bonding curve (они подписаны, например «Pump.fun», «PumpSwap», «Raydium»);</li>
+<li>своего dev-кошелька;</li>
+<li>кошелька казны.
+   Вставь их через запятую в <code>EXCLUDE_WALLETS</code>. Когда монета «выпустится» в пул, проверь холдеров ещё раз и добавь адрес нового пула.</li>
+<li>Railway сам перезапустится после изменения переменных.</li>
+</ol>
+<p>Важно: в первый час после запуска никто кредитов не получает. Сервер сравнивает баланс в начале и в конце часа, и в первый час сравнивать ещё не с чем. Это защита: кто купил перед снимком и продал сразу после, ничего не получит.</p>
+<h2>Шаг 7. Деньги: сколько раздавать</h2>
+<p>Принцип: раздавай не больше, чем приносят комиссии.</p>
+<p>Пример: комиссии приносят $50 в сутки. Оставь запас 20% → $40 в сутки на ИИ → <code>POOL_USD_PER_HOUR=1.6</code> (40 / 24). Поставь <code>DAILY_CAP_USD=40</code>.</p>
+<p>Не все кредиты тратятся сразу, они копятся у холдеров. Поэтому <code>DAILY_CAP_USD</code> — главная защита от того, что в один день все потратят накопленное и опустошат баланс API.</p>
+<p>Порядок пополнения:
+1. Комиссии приходят в SOL на кошелёк казны.
+2. Раз в неделю пополняешь OpenRouter (Credits → Add credits) прямо криптой или картой.
+3. Публикуешь в Telegram или X скрин пополнения. Холдеры видят, что механика честная.</p>
+<h2>Шаг 8. Свой домен (по желанию)</h2>
+<ol>
+<li>Купи домен на Namecheap, Porkbun или Cloudflare.</li>
+<li>Railway → holdmind → Settings → Networking → Custom Domain → впиши домен. Railway покажет запись CNAME.</li>
+<li>В панели регистратора домена добавь эту запись CNAME. Через 5–30 минут сайт откроется по твоему домену, HTTPS включится сам.</li>
+</ol>
+<h2>Шаг 9. Что проверять каждый день</h2>
+<ul>
+<li>Railway → Logs: раз в час должна быть строка <code>snapshot: ... holders seen, ... earning</code>.</li>
+<li>Баланс OpenRouter (openrouter.ai → Credits): если закончится, чат будет отвечать «... didn't answer». Кредиты пользователям в этом случае возвращаются. Там же, во вкладке Activity, видно, на какие модели уходят деньги.</li>
+<li>Railway → Usage: расход сервера.</li>
+</ul>
+<h2>Если что-то не работает</h2>
+<ul>
+<li><strong>Логи: <code>RPC getProgramAccounts: ...</code></strong> → в <code>SOLANA_RPC_URL</code> стоит публичный адрес Solana. Вставь ссылку Helius.</li>
+<li><strong>Логи: <code>AI OFF: set OPENROUTER_API_KEY</code></strong> → не задан ключ OpenRouter.</li>
+<li><strong>Логи: <code>model list failed</code></strong> → сервер не смог скачать список моделей OpenRouter. Обычно проходит само: он пробует снова раз в 6 часов. Можно просто перезапустить сервис (Deployments → Restart).</li>
+<li><strong>Логи: <code>model slot "...": nothing found, hidden</code></strong> → такой модели сейчас нет в OpenRouter, сайт её просто не показывает. Ничего делать не нужно.</li>
+<li><strong>В чате «... didn't answer. Your credits were refunded.»</strong> → закончился баланс OpenRouter, сработал лимит ключа или модель временно недоступна. Проверь Credits и Activity на openrouter.ai.</li>
+<li><strong>В чате «This model isn't available right now»</strong> → модель скрыта или ключ не задан.</li>
+<li><strong>Хочу убрать какие-то модели</strong> → впиши их через запятую в <code>DISABLE_MODELS</code>, например <code>llama,mistral</code>. Названия: gpt, claude, claude-opus, gemini, grok, sonar, deepseek, kimi, qwen, gemini-flash, llama, mistral, image.</li>
+<li><strong>В чате «Today's AI budget is used up»</strong> → сработал <code>DAILY_CAP_USD</code>. Подними его, если есть деньги.</li>
+<li><strong>«Not enough credits»</strong> → у пользователя мало кредитов. Это нормально.</li>
+<li><strong>Кредиты 0 после подключения</strong> → подожди полный час после покупки. Если баланс меньше <code>MIN_HOLD</code>, кредиты не начисляются вообще.</li>
+<li><strong>На телефоне «Not found» у кошелька</strong> → открой сайт внутри приложения Phantom.</li>
+<li><strong>Сайт показывает «demo»</strong> → ты открыл превью, а не адрес Railway. Живой режим включается только на сервере.</li>
+</ul>
+<h2>Как это устроено (для понимания)</h2>
+<ul>
+<li><code>public/index.html</code> и <code>public/app.js</code>: сайт. Ключей и секретов там нет.</li>
+<li><code>server.js</code>: сервер. Проверяет подпись кошелька, раз в час делает снимок холдеров через Helius, хранит кредиты в Postgres, отправляет сообщения в нужную модель через OpenRouter и списывает кредиты по точной цене ответа, которую возвращает OpenRouter.</li>
+<li>Модели обновляются сами: раз в 6 часов сервер берёт у OpenRouter список и для каждого семейства (ChatGPT, Claude, Gemini…) выбирает самую новую версию.</li>
+<li>Перед каждым ответом сервер заранее «замораживает» максимальную стоимость сообщения, а после ответа возвращает разницу. Поэтому никто не уйдёт в минус, даже если отправит много сообщений одновременно.</li>
+<li>Лимит: 10 сообщений в минуту на кошелёк.</li>
+</ul></body></html>
