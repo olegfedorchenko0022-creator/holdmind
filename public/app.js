@@ -124,14 +124,13 @@ function renderPick(){
   const m=modelOf(S.model);
   $("pickTile").outerHTML=tile(m,"tile").replace('class="tile"','class="tile" id="pickTile"');
   $("pickName").textContent=m.name;
-  $("est").textContent="$".repeat(m.level||1);
-  $("est").title="Relative cost per message";
+  $("est").textContent="";
 }
 function renderPicker(){
   $("ptabs").innerHTML=TASKS.filter(t=>t[0]==="all"||MODELS.some(m=>m.tasks.includes(t[0]))).map(t=>`<button data-task="${t[0]}" class="${S.task===t[0]?"on":""}">${t[1]}</button>`).join("");
   const q=$("psearch").value.trim().toLowerCase();
   const list=MODELS.filter(m=>(S.task==="all"||m.tasks.includes(S.task))&&(!q||(m.name+m.brand+m.desc).toLowerCase().includes(q)));
-  $("plist").innerHTML=list.map(m=>`<button class="mi${m.key===S.model?" on":""}" data-model="${m.key}">${tile(m)}<span><b>${esc(m.name)}${m.image?'<span class="tag">Images</span>':""}${m.key==="sonar"?'<span class="tag">Web</span>':""}</b><small>${esc(m.brand)} · ${esc(m.desc)}</small></span><span class="lv" title="Relative cost">${"$".repeat(m.level||1)}<em>${"$".repeat(4-(m.level||1))}</em></span></button>`).join("")
+  $("plist").innerHTML=list.map(m=>`<button class="mi${m.key===S.model?" on":""}" data-model="${m.key}">${tile(m)}<span><b>${esc(m.name)}${m.image?'<span class="tag">Images</span>':""}${m.key==="sonar"?'<span class="tag">Web</span>':""}</b><small>${esc(m.brand)} · ${esc(m.desc)}</small></span></button>`).join("")
     ||`<div class="empty">No model matches.</div>`;
 }
 function ring(pct){const r=26,c=2*Math.PI*r;return `<svg class="ring" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="6"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="url(#lg)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-pct/100)}" transform="rotate(-90 32 32)"/></svg>`}
