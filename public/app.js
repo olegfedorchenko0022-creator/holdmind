@@ -267,16 +267,18 @@ async function renderBoard(){
 
 /* ---------- wallet ---------- */
 const WALLETS=[
-  {n:"Phantom",c:"linear-gradient(135deg,#ab9ff2,#7b6be0)",get:()=>window.phantom?.solana||(window.solana?.isPhantom&&window.solana),open:()=>`https://phantom.app/ul/browse/${encodeURIComponent(location.href)}?ref=${encodeURIComponent(location.origin)}`},
-  {n:"Solflare",c:"linear-gradient(135deg,#ffc35a,#fc7227)",get:()=>window.solflare,open:()=>`https://solflare.com/ul/v1/browse/${encodeURIComponent(location.href)}?ref=${encodeURIComponent(location.origin)}`},
-  {n:"Backpack",c:"linear-gradient(135deg,#ff6b6b,#e33e3f)",get:()=>window.backpack,open:()=>"https://backpack.app/download"},
+  {n:"Phantom",f:"phantom",c:"linear-gradient(135deg,#ab9ff2,#7b6be0)",get:()=>window.phantom?.solana||(window.solana?.isPhantom&&window.solana),open:()=>`https://phantom.app/ul/browse/${encodeURIComponent(location.href)}?ref=${encodeURIComponent(location.origin)}`},
+  {n:"Solflare",f:"solflare",c:"linear-gradient(135deg,#ffc35a,#fc7227)",get:()=>window.solflare,open:()=>`https://solflare.com/ul/v1/browse/${encodeURIComponent(location.href)}?ref=${encodeURIComponent(location.origin)}`},
+  {n:"Backpack",f:"backpack",c:"linear-gradient(135deg,#ff6b6b,#e33e3f)",get:()=>window.backpack,open:()=>"https://backpack.app/download"},
 ];
+/* Wallet logos: put phantom / solflare / backpack (.svg or .png) in public/logos/ */
+const wIcon=w=>`<i style="background:${w.c}"><img src="logos/${w.f}.svg" alt="" onerror="if(!this.dataset.p){this.dataset.p=1;this.src='logos/${w.f}.png'}else this.remove()"></i>`;
 function resetConnect(){
   $("wl").hidden=false;$("steps").hidden=true;$("wnote").hidden=true;
   if(!LIVE){$("wl").innerHTML='<button data-w="demo">Try the demo wallet</button>';return}
   $("wl").innerHTML=WALLETS.map((w,i)=>w.get()||!LIVE
-    ?`<button data-w="${i}"><i style="background:${w.c}"></i>${w.n}<small>${w.get()?"Detected":LIVE?"":"Not installed"}</small></button>`
-    :`<a href="${esc(w.open())}"><i style="background:${w.c}"></i>${w.n}<small>Open in app</small></a>`).join("")
+    ?`<button data-w="${i}">${wIcon(w)}${w.n}<small>${w.get()?"Detected":LIVE?"":"Not installed"}</small></button>`
+    :`<a href="${esc(w.open())}">${wIcon(w)}${w.n}<small>Open in app</small></a>`).join("")
    +(LIVE?"":`<button data-w="demo"><i style="background:linear-gradient(135deg,#a3b8ff,#6af2c8)"></i>Try the demo wallet<small>No extension needed</small></button>`);
 }
 const STEPS=["Connect wallet","Sign ownership message","Read $VIBE balance","Load your credits"];

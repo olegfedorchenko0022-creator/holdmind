@@ -403,7 +403,8 @@ body::after,.aura,.lineup{display:none}
 .top{background:var(--bg)}.brand svg,.signature,.tasks svg{color:white}.send,.send:disabled{background:white;color:#111}.box:focus-within{background:#777}.boxin{background:#202020}
 /* monochrome everywhere except the model logos */
 .tile:not(:has(img)){background:#2c2c2c!important;color:#e6e6e6!important}
-.wl i,.av{filter:grayscale(1)}
+.wl i:not(:has(img)),.av{filter:grayscale(1)}
+.wl i{position:relative;overflow:hidden}.wl i img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .tabs{display:flex;gap:22px;align-items:center}.tabs button{font-size:14px;font-weight:500;height:36px;color:#999;border-bottom:2px solid transparent}.tabs button:hover,.tabs button[aria-current]{color:white}.tabs button[aria-current]{border-color:white}
 #guide{flex:1;overflow:auto;margin-top:66px;overscroll-behavior:contain}
 main.reading .scroller,main.reading .dock{display:none}
