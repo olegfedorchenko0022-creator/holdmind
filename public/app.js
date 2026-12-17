@@ -4,10 +4,10 @@
    DEMO: no server answers /api (a preview), sample data is used. */
 /* Logos: put official logo files in public/logos/ named as the 4th value (e.g. logos/openai.svg).
    If a file is missing, a letter tile is shown instead. */
-const BRAND={OpenAI:["#ececf1","#111114","O","openai"],Anthropic:["#ead7c3","#3b2716","A","anthropic"],Google:["#cddcff","#1b3c94","G","google"],xAI:["#23232b","#ffffff","X","xai"],
-  Perplexity:["#c6efe9","#0c4944","P","perplexity"],DeepSeek:["#d3daff","#25349e","D","deepseek"],Moonshot:["#2a2a33","#e8e8f0","K","moonshot"],Alibaba:["#e3d8ff","#47289c","Q","qwen"],
-  Meta:["#d2e6ff","#0a4ba3","L","meta"],Mistral:["#ffdfc4","#873a00","M","mistral"]};
-const LOGO_OVERRIDE={"image":"nanobanana"}; // a model can have its own logo file
+const BRAND={OpenAI:["#ececf1","#111114","O","openai"],Anthropic:["#ead7c3","#3b2716","A","claude-color"],Google:["#cddcff","#1b3c94","G","gemini-color"],xAI:["#23232b","#ffffff","X","grok"],
+  Perplexity:["#c6efe9","#0c4944","P","perplexity-color"],DeepSeek:["#d3daff","#25349e","D","deepseek-color"],Moonshot:["#2a2a33","#e8e8f0","K","kimi-color"],Alibaba:["#e3d8ff","#47289c","Q","qwen-color"],
+  Meta:["#d2e6ff","#0a4ba3","L","meta-color"],Mistral:["#ffdfc4","#873a00","M","mistral-color"]};
+const LOGO_OVERRIDE={}; // a model can have its own logo file
 let MODELS=[
   {key:"gpt",name:"ChatGPT",brand:"OpenAI",desc:"The all-rounder most people know",tasks:["write","code","reason"],level:4},
   {key:"claude",name:"Claude Sonnet",brand:"Anthropic",desc:"Best for writing and everyday coding",tasks:["write","code"],level:3},
