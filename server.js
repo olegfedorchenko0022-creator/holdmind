@@ -14,7 +14,8 @@ const C = {
   port: num("PORT", 3000),
   mint: (env.MINT_ADDRESS || "").trim(),
   rpc: env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com",
-  dripPct: num("DRIP_PERCENT_PER_HOUR", 1) / 100, // share of the fee pool released to holders every hour
+  intervalMin: Math.max(1, num("PAYOUT_EVERY_MINUTES", 10)),          // how often holders get paid
+  dripPct: num("DRIP_PERCENT", num("DRIP_PERCENT_PER_HOUR", 10)) / 100, // share of what is left in the fee pool released at each payout
   dailyCapUsd: num("DAILY_CAP_USD", 20),         // hard stop for all chat spending per day
   minHold: num("MIN_HOLD", 500000),
   exclude: new Set((env.EXCLUDE_WALLETS || "").split(",").map(s => s.trim()).filter(Boolean)),
@@ -133,7 +134,7 @@ async function liveBalance(wallet) {
 }
 
 // ---------- Hourly drip ----------
-// Fee pool: the dollars you add with /api/admin/fund. Every hour DRIP_PERCENT_PER_HOUR of what is left
+// Fee pool: the dollars you add with /api/admin/fund. Every PAYOUT_EVERY_MINUTES, DRIP_PERCENT of what is left
 // is split between holders strictly by balance (2% of eligible tokens = 2% of the drip).
 // A wallet counts the smaller of its balance at the start and the end of the hour,
 // so buying right before a snapshot and selling right after earns nothing.
@@ -179,7 +180,7 @@ async function snapshot() {
 async function maybeSnapshot() {
   try {
     const last = Number(await getMeta("last_snapshot") || 0);
-    if (Date.now() - last >= 3600e3) await snapshot();
+    if (Date.now() - last >= C.intervalMin * 60e3 - 5e3) await snapshot();
   } catch (e) { console.error("snapshot failed:", e.message); }
 }
 
@@ -204,9 +205,9 @@ app.get("/api/config", wrap(async (req, res) => {
   const last = Number(await getMeta("last_snapshot") || 0);
   res.json({
     live: true, mint: C.mint, minHold: C.minHold, creditUsd: CREDIT_USD,
-    poolUsd: await getPool(), dripPct: C.dripPct, poolPerHour: (await getPool()) * C.dripPct / CREDIT_USD,
+    poolUsd: await getPool(), dripPct: C.dripPct, intervalMin: C.intervalMin, poolPerHour: (await getPool()) * C.dripPct / CREDIT_USD,
     lastDripUsd: Number(await getMeta("last_drip_usd") || 0),
-    nextSnapshot: last ? last + 3600e3 : Date.now() + 300e3,
+    nextSnapshot: last ? last + C.intervalMin * 60e3 : Date.now() + 60e3,
     models: C.openrouterKey ? Object.values(MODELS).map(m => ({ key: m.key, name: m.name, brand: m.brand, desc: m.desc,
       tasks: m.tasks, image: !!m.image, level: level(m), id: m.id, label: m.label, time: m.time })) : [],
   });
@@ -241,14 +242,14 @@ app.get("/api/me", wrap(async (req, res) => {
   let balance = h.balance;
   try { balance = await liveBalance(wallet); } catch (e) { console.error("balance:", e.message); }
   const last = Number(await getMeta("last_snapshot") || 0);
-  res.json({ wallet, balance, eligible: eligible(balance), share: h.share, credits: h.credits, ratePerHour: h.rate,
-    nextSnapshot: last ? last + 3600e3 : Date.now() + 300e3 });
+  res.json({ wallet, balance, eligible: eligible(balance), share: h.share, credits: h.credits, ratePerHour: h.rate * 60 / C.intervalMin, perPayout: h.rate,
+    nextSnapshot: last ? last + C.intervalMin * 60e3 : Date.now() + 60e3 });
 }));
 
 app.get("/api/top", wrap(async (req, res) => {
   const r = await db.query("select wallet,balance,rate from holders where balance>0 order by balance desc limit 20");
   res.json(r.rows.filter(x => !C.exclude.has(x.wallet)).slice(0, 10)
-    .map(x => ({ wallet: x.wallet.slice(0, 4) + "…" + x.wallet.slice(-4), balance: x.balance, perDay: x.rate * 24 })));
+    .map(x => ({ wallet: x.wallet.slice(0, 4) + "…" + x.wallet.slice(-4), balance: x.balance, perDay: x.rate * 1440 / C.intervalMin })));
 }));
 
 const hits = new Map();
@@ -331,7 +332,7 @@ app.get("/api/admin/status", wrap(async (req, res) => {
   if (!C.adminKey || req.query.key !== C.adminKey) return res.status(403).json({ error: "Forbidden" });
   const owed = (await db.query("select coalesce(sum(credits),0) c from holders")).rows[0].c * CREDIT_USD;
   const spentToday = (await db.query("select coalesce(sum(cost_usd),0) s from usage where at>date_trunc('day',now())")).rows[0].s;
-  res.json({ poolUsd: await getPool(), dripPercentPerHour: C.dripPct * 100, nextDripUsd: (await getPool()) * C.dripPct,
+  res.json({ poolUsd: await getPool(), dripPercent: C.dripPct * 100, payoutEveryMinutes: C.intervalMin, nextDripUsd: (await getPool()) * C.dripPct,
     holdersCreditsUsd: owed, spentTodayUsd: spentToday, lastDripUsd: Number(await getMeta("last_drip_usd") || 0),
     earningWallets: Number(await getMeta("eligible") || 0) });
 }));
@@ -347,6 +348,6 @@ app.listen(C.port, () => {
   loadModels().catch(e => console.error("model list failed:", e.message));
   setInterval(() => loadModels().catch(e => console.error("model list failed:", e.message)), 6 * 3600e3);
   maybeSnapshot();
-  setInterval(maybeSnapshot, 5 * 60e3);
+  setInterval(maybeSnapshot, 60e3);
   setInterval(() => db.query("delete from sessions where expires_at<now()").catch(() => {}), 3600e3);
 });
