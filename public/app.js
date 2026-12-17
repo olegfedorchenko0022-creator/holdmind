@@ -2,9 +2,12 @@
 /* Holdmind front end.
    LIVE: served by server.js, everything goes through /api.
    DEMO: no server answers /api (a preview), sample data is used. */
-const BRAND={OpenAI:["#ececf1","#111114","O"],Anthropic:["#ead7c3","#3b2716","A"],Google:["#cddcff","#1b3c94","G"],xAI:["#23232b","#ffffff","X"],
-  Perplexity:["#c6efe9","#0c4944","P"],DeepSeek:["#d3daff","#25349e","D"],Moonshot:["#2a2a33","#e8e8f0","K"],Alibaba:["#e3d8ff","#47289c","Q"],
-  Meta:["#d2e6ff","#0a4ba3","L"],Mistral:["#ffdfc4","#873a00","M"]};
+/* Logos: put official logo files in public/logos/ named as the 4th value (e.g. logos/openai.svg).
+   If a file is missing, a letter tile is shown instead. */
+const BRAND={OpenAI:["#ececf1","#111114","O","openai"],Anthropic:["#ead7c3","#3b2716","A","anthropic"],Google:["#cddcff","#1b3c94","G","google"],xAI:["#23232b","#ffffff","X","xai"],
+  Perplexity:["#c6efe9","#0c4944","P","perplexity"],DeepSeek:["#d3daff","#25349e","D","deepseek"],Moonshot:["#2a2a33","#e8e8f0","K","moonshot"],Alibaba:["#e3d8ff","#47289c","Q","qwen"],
+  Meta:["#d2e6ff","#0a4ba3","L","meta"],Mistral:["#ffdfc4","#873a00","M","mistral"]};
+const LOGO_OVERRIDE={"image":"nanobanana"}; // a model can have its own logo file
 let MODELS=[
   {key:"gpt",name:"ChatGPT",brand:"OpenAI",desc:"The all-rounder most people know",tasks:["write","code","reason"],level:4},
   {key:"claude",name:"Claude Sonnet",brand:"Anthropic",desc:"Best for writing and everyday coding",tasks:["write","code"],level:3},
@@ -42,7 +45,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const tierOf=b=>TIERS.find(t=>b>=t.min)||null;
 const demoRate=b=>{const t=tierOf(b);return t?POOL*b/DEMO_ELIGIBLE*t.boost:0};
 const modelOf=k=>MODELS.find(m=>m.key===k)||MODELS[0];
-const tile=(m,cls="tile")=>{const [bg,fg,l]=BRAND[m.brand]||["#333","#fff","?"];return `<span class="${cls}" style="background:${bg};color:${fg}">${l}</span>`};
+const tile=(m,cls="tile")=>{const [bg,fg,l,f]=BRAND[m.brand]||["#333","#fff","?",""];const file=LOGO_OVERRIDE[m.key]||f;
+  return `<span class="${cls}" style="background:${bg};color:${fg}">${l}${file&&LIVE?`<img src="logos/${file}.svg" alt="" onerror="if(!this.dataset.p){this.dataset.p=1;this.src='logos/${file}.png'}else this.remove()">`:""}</span>`};
 const uid=()=>Math.random().toString(36).slice(2,10);
 let LIVE=false;
 
@@ -91,10 +95,10 @@ function renderChats(){
 }
 function renderHome(){
   $("tasks").innerHTML=CHIPS.filter(c=>MODELS.some(m=>m.key===c[2]||m.tasks.includes(c[0]))).map(c=>`<button data-chip="${c[0]}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${c[4]}"/></svg>${c[1]}</button>`).join("");
-  $("lineup").innerHTML=MODELS.map(m=>`<span>${tile(m)}${esc(m.name)}</span>`).join("");
-  $("lineupTxt").textContent=`${MODELS.length} models, one wallet`;
+  const row=MODELS.map(m=>`<span>${tile(m)}${esc(m.name)}</span>`).join("");
+  $("lineup").innerHTML=row+row;
   const h=new Date().getHours(),part=h<5?"night":h<12?"morning":h<18?"afternoon":"evening";
-  $("greet").innerHTML=S.wallet?`Good ${part},<br><em>holder.</em>`:`Every top AI.<br><em>Paid for by holding.</em>`;
+  $("greet").innerHTML=S.wallet?`Good ${part}, holder.`:`Every top AI.<br>Paid for by holding.`;
   $("lead").textContent=S.wallet?(S.credits>0?`You have ${fmt(S.credits,1)} credits. Pick a model and ask anything.`:`Your wallet is connected. Credits arrive after you've held $MIND through a full hour.`)
     :"No subscription. Connect a wallet that holds $MIND and credits drip in every hour from trading fees. Spend them on any model below.";
 }
@@ -156,7 +160,6 @@ function renderWallet(){
   $("dHow").onclick=()=>{closePops();openM("mHow")};
   ($("dOut")||{}).onclick=()=>{closePops();disconnect()};
   ($("dIn")||{}).onclick=()=>{closePops();openM("mConnect")};
-  $("statusTxt").textContent=S.wallet?(t?`${t.n} holder${S.demo?" · demo":""}`:"Wallet connected"):"Live on Solana · $MIND";
   upSend();
 }
 function renderTiers(){
