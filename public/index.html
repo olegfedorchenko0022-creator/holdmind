@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Vibe is an AI chat app where holding a Solana token replaces a subscription. Holders connect a wallet, earn hourly AI credits and use ChatGPT, Claude, Gemini, Grok, Perplexity, DeepSeek and image models in one place. It has a monochrome dark interface with a terminal-prompt logo, a chat and how-it-works tab, recently added models in the sidebar and a model picker sortable by release date.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono&family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#08080b;--s1:#0d0d12;--s2:#14141b;--s3:#1c1c25;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--ink:#f3f3f6;--mute:#8e8e9c;--dim:#5c5c6a;--acc:#ffffff;--mint:#ffffff;--lil:#ffffff;--warn:#ffb47a;--serif:"Inter Tight",Inter,system-ui,sans-serif;--mono:Inter,system-ui,sans-serif;--code:"JetBrains Mono",ui-monospace,monospace}
 *{box-sizing:border-box;min-width:0}
@@ -57,7 +57,26 @@ aside{background:var(--s1);border-right:1px solid var(--line);display:flex;flex-
 .links button{color:var(--mute)}
 .links button:hover{color:var(--ink)}
 </style>
-<div class="app" id="app">
+<div id="welcome">
+<header><div><a href="#home" class="word"><svg width="31" height="31" viewBox="0 0 100 100" fill="currentColor"><path d="M9 17H25L54 47Q57 50 54 53L25 83H9L39 50ZM54 69H93V83H54Z"/></svg>Vibe</a><a href="#models-list">Models</a><a href="#how-it-works">How it works</a><a class="launch" href="#chat">Open chat</a></div></header>
+<div class="frame">
+<section class="introV"><i></i><i></i>
+<div class="caption" id="wCaption">VIBE &nbsp; / &nbsp; INTERACTIVE DEMO</div>
+<h1>Models change.<br>Keep one balance.</h1>
+<p>Hold $VIBE on Solana to earn hourly AI credits. Use them across <span id="wCount">13</span> models without juggling subscriptions.</p>
+<div class="actions"><a href="#chat" id="wTry">Try the demo</a><a href="#how-it-works">How it works</a></div>
+<div class="signal" aria-hidden="true"><canvas></canvas><svg viewBox="0 0 100 100"><path fill="white" d="M9 17H25L54 47Q57 50 54 53L25 83H9L39 50ZM54 69H93V83H54Z"/></svg></div>
+</section>
+<div class="companies"><i></i><i></i><b>OpenAI</b><b>Anthropic</b><b>Google</b><b>DeepSeek</b><b>Perplexity</b></div>
+<section class="explain"><div class="caption">HOW IT WORKS</div><h2>One wallet. One credit pool.</h2><div class="stepsV">
+<div><small>01 / HOLD</small><h3>Connect a wallet</h3><p>Hold at least <span id="wMin">500,000</span> $VIBE at both ends of an hourly interval. The lower balance counts.</p></div>
+<div><small>02 / EARN</small><h3>Share <span id="wPool">500</span> credits an hour</h3><p>The pool is split among eligible holders. Your balance and tier determine your share.</p></div>
+<div><small>03 / CREATE</small><h3>Switch as you work</h3><p>Draft a spec, write code or generate an image. Each model draws from the same credits.</p></div>
+</div><a href="#how-it-works">See tiers and examples</a></section>
+<section class="explain" id="models-list"><div class="caption">MODEL DIRECTORY</div><h2>Choose a model to try.</h2><p id="wDirNote">Wallet balances, credits and replies are simulated in this demo.</p><div id="directory"></div></section>
+<footer><a href="#home">Back to top</a><a href="#chat">Open chat</a></footer>
+</div></div>
+<div class="app" id="app" hidden>
 <aside id="side"><div class="sin">
   <div class="brand">
     <svg viewBox="0 0 100 100" width="32" height="32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#ffffff"/><stop offset="1" stop-color="#ffffff"/></linearGradient></defs><path fill="currentColor" d="M9 17H25L54 47Q57 50 54 53L25 83H9L39 50ZM54 69H93V83H54Z"/></svg>
@@ -97,7 +116,7 @@ main{display:flex;flex-direction:column;height:100%;position:relative;overflow:h
 <main>
   <header class="top">
     <button class="ib show" id="expand" aria-label="Show sidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
-    <nav class="tabs" aria-label="Main"><button id="chatTab">Chat</button><button id="howBtn">How it works</button></nav><div class="sp"></div>
+    <nav class="tabs" aria-label="Main"><a class="brandLink" href="#home" aria-label="Vibe home">&gt;_</a><button id="chatTab">Chat</button><button id="howBtn">How it works</button></nav><div class="sp"></div>
     <button class="cred" id="credPill" aria-label="Your AI credits">
       <svg class="drop" width="16" height="18" viewBox="0 0 32 32"><path d="M16 2c6 8 10 12.6 10 17.4a10 10 0 0 1-20 0C6 14.6 10 10 16 2z" fill="url(#lg)"/></svg>
       <b id="credNum">0</b><i id="credRate"></i>
@@ -408,7 +427,113 @@ main.reading .scroller,main.reading .dock{display:none}
 @media(max-width:650px){.tabs{gap:12px}.tabs button{font-size:12px;white-space:nowrap}.top{padding:10px 7px;gap:5px}.cred{padding:0 7px;gap:4px}.cred b{font-size:12px}.wbtn:not(.on){padding:0 9px}.wbtn.on{max-width:98px;overflow:hidden}#guide article{padding:24px 19px 64px}#guide .intro{font-size:16px}.stats{gap:8px}.stats b{font-size:20px}.stats div{font-size:11px}#guide li{padding-left:36px}#guide p{font-size:14px}}
 @media(max-width:370px){.cred svg{display:none}.tabs{gap:8px}.top{gap:2px}}
 @media(max-width:860px){aside#side{z-index:40}}
+#welcome{height:100%;overflow:auto;background:#050505;color:#fafafa;font:16px/1.5 Geist,Inter,Arial,sans-serif;--edge:1px solid #282828}
+#welcome a,.brandLink{color:inherit;text-decoration:none}
+#welcome header{border-bottom:var(--edge)}
+#welcome header>div,.frame{width:min(1160px,94%);margin:auto}
+#welcome header>div,.actions,.word,.companies,#welcome footer{display:flex;align-items:center}
+#welcome header>div{height:70px;gap:28px;font-size:14px;color:#aaa}
+#welcome .word{gap:5px;font-weight:650;font-size:26px;letter-spacing:-1.4px;color:white;margin-right:12px}
+#welcome .launch,.actions a{border:1px solid #444;border-radius:30px;color:white;padding:8px 17px;font-weight:500}
+#welcome .launch{margin-left:auto}
+#welcome a:hover,#directory button:hover{color:white;text-decoration:underline;text-underline-offset:4px}
+.frame{border-inline:var(--edge)}
+.introV,.companies,.explain{position:relative;border-bottom:var(--edge)}
+.introV{text-align:center;padding-top:76px;background:linear-gradient(#050505 27%,transparent 88%),linear-gradient(#181818 1px,transparent 1px) center bottom/64px 64px,linear-gradient(90deg,#181818 1px,transparent 1px) center bottom/64px 64px}
+.caption,.stepsV small{font:12px 'Geist Mono',Consolas,monospace;letter-spacing:.055em;color:#aaa}
+.introV h1{font-size:clamp(52px,6.4vw,88px);letter-spacing:-.073em;line-height:1.015;font-weight:580;margin:22px auto}
+.introV p{max-width:545px;text-wrap:balance;margin:auto;font-size:19px;color:#aaa;letter-spacing:-.02em}
+.actions{justify-content:center;gap:12px;margin:29px auto 0}
+.actions a{padding:12px 23px;background:#090909;font-size:15px}
+#welcome .actions a:first-child{background:white;color:black;border-color:white}
+.signal svg{display:block;width:100%;height:clamp(190px,19vw,255px)}
+.companies{justify-content:space-evenly;flex-wrap:wrap;gap:16px;padding:34px 12px;color:#ccc;font-size:22px;letter-spacing:-.045em}
+.frame i{position:absolute;top:-10px;left:-6px;font:18px/20px monospace;color:#888}.frame i+i{left:auto;right:-6px}.frame i:after{content:'+'}
+.explain{padding:70px 6%}.explain h2{font-weight:550;letter-spacing:-.055em;font-size:clamp(32px,4vw,50px);margin:14px 0;line-height:1.1}
+.stepsV,#directory{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin:36px 0 24px}
+.stepsV>div{border-top:var(--edge);padding-top:20px}
+.stepsV h3{font-weight:550;font-size:20px;letter-spacing:-.035em;margin:14px 0 0}
+.explain p{margin:8px 0;color:#aaa}
+#welcome .explain a{text-decoration:underline;text-underline-offset:5px}
+#directory{gap:0 28px;grid-template-columns:1fr 1fr}
+#directory button{border-top:var(--edge);display:flex;align-items:center;gap:12px;padding:17px 0;text-align:left}
+#directory button small{margin-left:auto;color:#999}
+#welcome footer{justify-content:space-between;padding:30px 6%;font-size:14px}
+.app{font-family:Geist,Inter,system-ui;--serif:Geist,Inter,system-ui;--mono:Geist,Inter,system-ui}
+@media(max-width:720px){
+#welcome header>div{gap:13px;height:60px;font-size:13px}#welcome header a:nth-child(2){display:none}#welcome .word{margin:0;font-size:23px}#welcome .launch{padding:6px 11px}
+.introV{padding-top:65px}.introV h1{font-size:9.9vw;letter-spacing:-.06em}.introV p{font-size:16px;padding:0 14px}.actions a{padding:10px 15px;font-size:14px}.signal svg{height:168px}.companies{font-size:16px;padding:22px 14px;justify-content:center;gap:12px 23px}.explain{padding:45px 6%}.stepsV,#directory{grid-template-columns:1fr}.stepsV{gap:16px}.app .tabs{gap:8px}.tabs .brandLink{font-size:18px}.app .top .tabs button{font-size:11px}}
+#welcome{background:#030304;--edge:none;overflow-x:hidden}
+#welcome header>div{width:100%;padding:0 4.2vw;height:78px}
+.frame{width:100%;border:none}.frame i{display:none}
+.introV{padding-top:clamp(44px,8svh,125px);background:none;min-height:calc(100svh - 164px);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.introV h1{font-weight:550;letter-spacing:-.059em;font-size:clamp(60px,6.3vw,112px);margin:22px auto 20px}
+.introV p{margin:0 auto;color:#b2b2ba}
+.signal{width:100%;height:clamp(220px,32svh,460px);position:relative;display:grid;place-items:center;margin-top:12px;background:radial-gradient(ellipse 20% 52% at center,#8b97ff14,transparent)}
+.signal canvas{width:100%;height:100%;position:absolute;inset:0}
+.signal svg{width:clamp(64px,6.2vw,112px);height:auto;position:relative;filter:drop-shadow(0 0 18px #b6d5ff4a)}
+.companies{padding:19px 4% 32px;color:#98989e}
+.explain,#welcome footer{padding-inline:8vw}
+#welcome a,#directory button{transition:color .22s,box-shadow .28s,transform .28s,border-color .3s}
+#welcome a:hover,#directory button:hover{text-decoration:none;color:white;text-shadow:0 0 15px #a4bbff99}
+#welcome .launch,#welcome .actions a{isolation:isolate;position:relative;overflow:hidden}
+#welcome .launch:before,#welcome .actions a:before{content:'';position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .26s;background:radial-gradient(ellipse at var(--mx,42%) 40%,white,transparent 53%),linear-gradient(115deg,#8ebfee,#d0b6ff 24%,#fafaff 43%,#98dfff 62%,#d7c3ff 84%,#fff);background-size:100% 100%,180% 100%;background-position:center,var(--mx,50%) center}
+#welcome :is(.launch,.actions a):is(:hover,:focus-visible,:active){box-shadow:0 0 18px #92dfff40,0 6px 38px #a884ff38;transform:translateY(-2px);border-color:#def;color:#07070d;text-shadow:none}
+#welcome :is(.launch,.actions a):is(:hover,:focus-visible,:active):before{opacity:1}
+#directory button{padding:18px 12px;border-radius:9px}
+#directory button:hover{background:linear-gradient(110deg,#b9f0ff18,#b699ff10,transparent)}
+@media(max-width:720px){#welcome header>div{height:63px;padding:0 4vw}.introV{min-height:calc(100svh - 177px);padding-top:42px}.introV h1{font-size:10.25vw}.signal{height:clamp(155px,25svh,245px)}.companies{padding:10px 5vw 28px}.introV p{max-width:390px}.signal svg{width:54px}}
+@media(prefers-reduced-motion:reduce){#welcome a:before{transition:none!important}}
 </style>
 <script src="app.js"></script>
+<script>(()=>{
+const canvas=document.querySelector('.signal canvas'),ctx=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let w,h,frame=0,visible=false,t=0,prev=0,aim=0,drift=0;
+function resize(){
+ w=canvas.clientWidth;h=canvas.clientHeight;
+ const d=Math.min(devicePixelRatio,2);
+ canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);paint();
+}
+function paint(){
+ if(!w||!h)return;
+ ctx.clearRect(0,0,w,h);
+ const gap=Math.min(78,Math.max(37,w*.048)),len=w/2-gap;
+ const count=w<700?26:47;
+ for(const side of [-1,1]){
+ ctx.save();ctx.translate(w/2+side*gap,h/2);ctx.scale(side,1);
+ const g=ctx.createLinearGradient(0,0,len,0);
+ g.addColorStop(0,'#f9fbff');g.addColorStop(.24,'#a7cbff');g.addColorStop(.48,'#e1d2ff');g.addColorStop(.73,'#f3fbff');g.addColorStop(1,'#758db9');
+ ctx.strokeStyle=g;ctx.lineWidth=.85;
+ for(let j=0;j<count;j++){
+ const k=j/(count-1)*2-1;
+ ctx.beginPath();
+ for(let a=0;a<=100;a++){
+ const u=a/100,p=u*6.1+t*.72+.36*side+drift*.7;
+ const amp=(.027+.354*Math.pow(u,.83));
+ const y=h*(amp*(k*Math.sin(p)+.32*(1-k*k)*Math.cos(p*1.45+side*.35))+.058*Math.sin(u*7.2-t*.62+side*.4)*u+.045*drift*u);
+ ctx.lineTo(u*len,y)
+ }
+ ctx.globalAlpha=.39+.24*Math.cos(4*k+t+side);ctx.stroke()
+ }
+ ctx.restore()
+ }
+}
+function tick(now){
+ frame=0;if(!visible||document.hidden||reduce.matches)return;
+ if(now-prev>28){t+=Math.min((now-prev)/1000,.06);prev=now;drift+=(aim-drift)*.065;paint()}
+ frame=requestAnimationFrame(tick)
+}
+function sync(){if(visible&&!document.hidden&&!reduce.matches&&!frame)frame=requestAnimationFrame(tick);else if(reduce.matches)paint()}
+const ro=new ResizeObserver(resize);ro.observe(canvas);
+const io=new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync()});io.observe(canvas);
+document.addEventListener('visibilitychange',sync);reduce.addEventListener('change',sync);
+document.querySelector('#welcome').addEventListener('pointermove',e=>{
+ aim=e.clientY/innerHeight*2-1;
+ const b=e.target.closest('.launch,.actions a');if(b){const r=b.getBoundingClientRect();b.style.setProperty('--mx',100*(e.clientX-r.left)/r.width+'%')}
+});
+resize()
+})();
+</script>
+
 </body>
 </html>

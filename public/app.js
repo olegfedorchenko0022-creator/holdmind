@@ -191,6 +191,12 @@ function renderTiers(){
   $("minGuide").textContent=minimum.toLocaleString("en-US");
   $("unit").textContent=unitUsd.toLocaleString("en-US",{style:"currency",currency:"USD",minimumFractionDigits:3,maximumFractionDigits:6});
   $("previewNote").hidden=LIVE;
+  $("wMin").textContent=minimum.toLocaleString("en-US");
+  $("wPool").textContent=fmt(POOL);
+  $("wCount").textContent=MODELS.length;
+  $("wCaption").innerHTML=LIVE?"VIBE &nbsp; / &nbsp; LIVE ON SOLANA":"VIBE &nbsp; / &nbsp; INTERACTIVE DEMO";
+  $("wTry").textContent=LIVE?"Open chat":"Try the demo";
+  $("wDirNote").textContent=LIVE?"Pick a model and start chatting. Every model draws from the same credits.":"Wallet balances, credits and replies are simulated in this demo.";
   $("cTitle").textContent=LIVE?"Connect your wallet":"Try Vibe";
   $("cText").textContent=LIVE?"We read your $VIBE balance and you sign one message to prove the wallet is yours.":"Demo only. Wallet, credits and AI replies are simulated. No signature required.";
 }
@@ -213,6 +219,18 @@ $("models").addEventListener("click",showChat,true);
 $("chats").addEventListener("click",showChat,true);
 addEventListener("hashchange",routeGuide);
 queueMicrotask(routeGuide);
+function landing(){
+  const home=!["#chat","#how-it-works"].includes(location.hash);
+  $("welcome").hidden=!home;$("app").hidden=home;
+  if(home){
+    document.title="Vibe · One balance for AI";
+    $("directory").innerHTML=MODELS.map((m,i)=>'<button data-i="'+i+'">'+tile(m)+esc(m.name)+'<small>'+esc(m.brand)+'</small></button>').join("");
+    $("welcome").scrollTop=location.hash==="#models-list"?$("models-list").offsetTop:0;
+  }
+}
+$("directory").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.model=MODELS[+b.dataset.i].key;save();renderPick();location.hash="chat"};
+addEventListener("hashchange",landing);
+queueMicrotask(landing);
 
 function renderAll(){renderChats();renderPick();renderWallet();renderThread()}
 
@@ -231,7 +249,7 @@ const openM=id=>{closePops();if(id==="mConnect")resetConnect();if(id==="mBoard")
 document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m||e.target.closest("[data-close]"))m.hidden=true}));
 addEventListener("keydown",e=>{
   if(e.key==="Escape"){closePops();document.querySelectorAll(".modal").forEach(m=>m.hidden=true)}
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();newChat()}
+  if(!$("welcome").hidden)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();newChat()}
 });
 async function renderBoard(){
   let rows;
@@ -399,7 +417,7 @@ renderTiers();renderAll();
     if(cfg.models?.length)MODELS=decorate(cfg.models);
     if(!MODELS.some(m=>m.key===S.model))S.model=MODELS[0].key;
     if(S.demo)Object.assign(S,{wallet:null,token:null,bal:0,credits:0,rate:0,demo:false});
-    renderTiers();renderAll();refreshMe();
+    renderTiers();renderAll();landing();refreshMe();
   }catch(e){LIVE=false}
 })();
 }
